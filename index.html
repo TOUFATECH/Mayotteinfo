@@ -3965,7 +3965,10 @@ function priorite(list){return melange(list).sort((a,b)=>(VUS[cleVue(a)]||0)-(VU
 function trajet(list){const r=list.filter(o=>o.xy);if(r.length<3)return r;const out=[];let cur=hasard(r),rest=r.filter(o=>o!==cur);out.push(cur);
   while(rest.length){let bi=0,bd=1e18;rest.forEach((o,i)=>{const d=(o.xy[0]-cur.xy[0])**2+(o.xy[1]-cur.xy[1])**2;if(d<bd){bd=d;bi=i}});cur=rest.splice(bi,1)[0];out.push(cur)}return out}
 // zones de l'île
-const PT=o=>{const c=o.c&&comById[o.c];return!!(c&&/dzaoudzi|pamandzi/i.test(c.nom))||(o.xy&&o.xy[0]>ILE.cx+(ILE.x1-ILE.cx)*0.62)};
+// Petite-Terre : communes de Dzaoudzi et Pamandzi, ou dans le cadre formé par leurs villages (îlots, plages, lac Dziani)
+const PTB=(()=>{const v=(DATA.villages||[]).filter(x=>{const c=comById[x.c];return c&&/dzaoudzi|pamandzi/i.test(c.nom)&&x.xy});if(!v.length)return null;
+  const xs=v.map(x=>x.xy[0]),ys=v.map(x=>x.xy[1]);return{x0:Math.min(...xs)-28,x1:Math.max(...xs)+40,y0:Math.min(...ys)-45,y1:Math.max(...ys)+35}})();
+const PT=o=>{const c=o.c&&comById[o.c];if(c)return /dzaoudzi|pamandzi/i.test(c.nom);return!!(PTB&&o.xy&&o.xy[0]>=PTB.x0&&o.xy[0]<=PTB.x1&&o.xy[1]>=PTB.y0&&o.xy[1]<=PTB.y1)};
 function zoneDe(o){if(!o.xy)return null;if(PT(o))return'pt';const dy=o.xy[1]-ILE.cy,h=ILE.y1-ILE.y0;if(dy<-h*0.16)return'nord';if(dy>h*0.14)return'sud';return o.xy[0]<ILE.cx-10?'ouest':'centre'}
 const HZONES={ile:[L('toute l’île','the whole island'),L('de toute l’île','all over the island')],nord:[L('le nord','the north'),L('du nord','of the north')],sud:[L('le sud','the south'),L('du sud','of the south')],ouest:[L('l’ouest','the west'),L('de l’ouest','of the west')],centre:[L('le centre et l’est','the centre and east'),L('du centre et de l’est','of the centre and east')],pt:['Petite-Terre',L('de Petite-Terre','of Petite-Terre')]};
 const HTHEMES=[
