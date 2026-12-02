@@ -18,7 +18,7 @@ ne sont publiées qu'après validation par l'administrateur.
 | `assets/` | Icônes et manifeste (le site s'installe sur l'écran d'accueil du téléphone, en plein écran) |
 | `deploy/sql/001_mayotte.sql` | Fonctions et stockage Supabase des contributions (à rejouer sans risque) |
 | `deploy/sql-appliquer.yml` | Projet Docker ponctuel qui applique le SQL au Supabase du VPS |
-| `deploy/caddy-ajout.yml` | Projet Docker ponctuel qui ajoute `mayotte.toufatech.com` au Caddy du VPS (HTTPS automatique) |
+| `deploy/caddy-ajout.yml` | Projet Docker ponctuel qui range `mayotte.toufatech.com` dans `/config/sites/` du Caddy de toufatech et le recharge sans coupure |
 
 ## Mettre à jour le site
 

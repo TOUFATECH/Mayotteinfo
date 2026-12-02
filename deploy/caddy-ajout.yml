@@ -1,12 +1,10 @@
-# Ajoute le bloc mayotte.toufatech.com au Caddy de toufatech, à partir de la configuration EN SERVICE
-# (lue dans le conteneur), validée avant, rechargée sans coupure ; le fichier du disque est resynchronisé.
-# Sauvegardes : /opt/toufatech/app/deploy/Caddyfile.live-avant-mayotte et Caddyfile.disque-avant-mayotte
+# Installe ou met à jour le site mayotte.toufatech.com dans le Caddy de toufatech (HTTPS automatique).
+# Écrit /config/sites/mayotte.toufatech.com.caddy puis recharge Caddy sans coupure (refus = ancienne version remise).
 services:
   edit:
     image: docker:cli
     restart: "no"
     volumes:
-      - /opt/toufatech/app/deploy:/deploy
       - /var/run/docker.sock:/var/run/docker.sock
     command:
       - sh
@@ -14,12 +12,9 @@ services:
       - |
         set -e
         C=toufatech-caddy-1
-        # Source de vérité : le Caddyfile VU PAR LE CONTENEUR (le fichier du disque peut être en retard).
-        docker exec $$C cat /etc/caddy/Caddyfile > /tmp/live
-        cp /tmp/live /deploy/Caddyfile.live-avant-mayotte
-        # On retire un éventuel ancien bloc mayotte, puis on ajoute le nouveau.
-        awk '/^# Carte interactive Mayotte/{skip=1} /^# \/sb\/\.\.\. : seules/{skip=1} /^mayotte.toufatech.com/{skip=1;inb=1} skip&&!inb&&!/^#/{skip=0} skip&&inb&&/^}$$/{skip=0;inb=0;next} !skip' /tmp/live > /tmp/new
-        cat >> /tmp/new <<'BLOC'
+        # Le Caddy de toufatech charge un fichier par site depuis son volume de config (/config/sites/*.caddy) :
+        # les mises à jour du site toufatech ne l'effacent pas.
+        cat > /tmp/mayotte.caddy <<'BLOC'
 
         # Carte interactive Mayotte Toufatech (projet Docker mayotte). Site public, indexable.
         # /sb/... : seules les routes utiles de Supabase (fonctions mayotte_*, connexion, dépôt de photos) ; /_blob/... : photos publiées.
@@ -60,24 +55,11 @@ services:
         }
 
         BLOC
-        echo "AVANT : $$(wc -l < /tmp/live) lignes  APRES : $$(wc -l < /tmp/new) lignes"
-        echo "DOMAINES : $$(grep -oE '^[a-z0-9.-]+\.[a-z]+ \{' /tmp/new | tr -d '{' | tr '\n' ' ')"
-        # Validation avec le Caddy en service (même version, mêmes modules).
-        docker exec -i $$C sh -c 'cat > /tmp/Caddyfile.new' < /tmp/new
-        if docker exec $$C caddy validate --config /tmp/Caddyfile.new --adapter caddyfile > /tmp/v 2>&1; then echo "VALIDE"; else tail -3 /tmp/v; echo "INVALIDE : rien n a ete change"; exit 1; fi
-        # Écriture dans le fichier du conteneur (persistant) puis rechargement sans coupure.
-        if docker exec -i $$C sh -c 'cat > /etc/caddy/Caddyfile' < /tmp/new; then
-          docker exec $$C caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile 2>&1 | tail -1 | cut -c1-200
-        else
-          echo "FICHIER DU CONTENEUR EN LECTURE SEULE : rechargement depuis la copie"
-          docker exec $$C caddy reload --config /tmp/Caddyfile.new --adapter caddyfile 2>&1 | tail -1 | cut -c1-200
-        fi
-        echo "RECHARGE SANS COUPURE"
-        # Le fichier du disque reçoit la même version, pour qu'un redémarrage de Caddy ne perde aucun site.
-        cp /deploy/Caddyfile /deploy/Caddyfile.disque-avant-mayotte
-        cat /tmp/new > /deploy/Caddyfile
-        echo "DISQUE SYNCHRONISE"
-        sleep 40
-        docker logs --since 2m $$C 2>&1 | grep -i 'mayotte' | grep -iE 'certificate|error' | tail -4 | cut -c1-250
+        docker exec $$C mkdir -p /config/sites
+        docker exec $$C sh -c 'cp /config/sites/mayotte.toufatech.com.caddy /config/sites/mayotte.toufatech.com.caddy.avant 2>/dev/null || true'
+        docker exec -i $$C sh -c 'cat > /config/sites/mayotte.toufatech.com.caddy' < /tmp/mayotte.caddy
+        if docker exec $$C caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile > /tmp/r 2>&1; then echo "RECHARGE SANS COUPURE"
+        else tail -3 /tmp/r; echo "REFUSE : remise de l ancienne version"; docker exec $$C sh -c 'mv /config/sites/mayotte.toufatech.com.caddy.avant /config/sites/mayotte.toufatech.com.caddy 2>/dev/null || true'; exit 1; fi
+        sleep 5
         echo "HTTPS : $$(docker exec $$C wget -qO /dev/null -S https://mayotte.toufatech.com/ 2>&1 | head -1)"
         echo TERMINE
