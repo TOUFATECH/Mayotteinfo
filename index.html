@@ -980,6 +980,20 @@ body.mt-admin .srcs h3::after{content:" · visible admin seulement";font-size:11
 .vo-fl{fill:#e53935;stroke:#fff;stroke-width:.6}
 @media (prefers-reduced-motion:reduce){.vo-halo{animation:none}}
 
+/* pièces jointes du formulaire de proposition */
+#propose .pj{display:grid;gap:8px}
+#propose .pj-t{font-weight:700;font-size:14px}
+#propose .pj-btns{display:flex;flex-wrap:wrap;gap:8px}
+#propose .pj-add{cursor:pointer;position:relative}
+#propose .pj-add:focus-within{outline:2px solid var(--accent,#0a8);outline-offset:2px}
+#propose .pj-rec.on{background:#e53935;color:#fff;border-color:#e53935}
+#propose .pj-l{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+#propose .pj-l li{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;background:rgba(0,0,0,.05);font-size:14px}
+#propose .pj-nom{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#propose .pj-x{border:0;background:none;font-size:20px;line-height:1;cursor:pointer;padding:2px 6px;min-width:32px;min-height:32px}
+#propose .pj-n{opacity:.7;font-size:12.5px}
+.pj-adm{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+
 </style>
 <meta name="description" content="Mayotte Toufatech : carte interactive de Mayotte. Villages, plages, îlots, mosquées, personnages historiques, histoire, culture, cuisine et quiz, en français et en anglais.">
 <meta property="og:title" content="Mayotte Toufatech · carte interactive de Mayotte">
@@ -2641,7 +2655,7 @@ async function goModeration(){
   const M=MOD=await loadModeration();const body=document.getElementById('mdBody');if(!body)return;
   const pend=M.sug.filter(x=>!x.status||x.status==='new'),seen=M.sug.filter(x=>x.status&&x.status!=='new').slice(0,20);
   const sugCard=(x,k,act)=>`<article class="sg-item${act?'':' done'}"><div class="sg-h"><b>${esc(x.name)} · <span class="ctag c-${esc(x.cat)}">${esc(catL(x.cat))}</span></b><small>${esc(String(x.at).slice(0,10))}${x.status&&x.status!=='new'?' · '+({approved:L('publié','published'),rejected:L('refusé','rejected'),done:L('traité','handled')}[x.status]||''):''}</small></div>
-      <p>${esc(x.text)}</p>${x.src?`<p class="sg-src">${esc(x.src)}</p>`:''}
+      <p>${esc(x.text)}</p>${x.src?`<p class="sg-src">${esc(x.src)}</p>`:''}${typeof piecesAdmin==='function'?piecesAdmin(x):''}
       <div class="sg-actions">${act?`<button class="chip go" data-sok="${k}">${L('Valider et publier sur la fiche','Approve and publish')}</button><button class="chip" data-sdone="${k}">${L('Intégré au texte (sans publier)','Merged into the text (don’t publish)')}</button><button class="chip danger" data-sno="${k}">${L('Refuser','Reject')}</button>`:''}<button class="chip" data-open="${esc(x.key)}">${L('Ouvrir la fiche','Open page')}</button></div></article>`;
   body.innerHTML=`
    <section class="mod"><h2>${L('Photos','Photos')} <span class="cnt">${M.ph.length}</span></h2>
@@ -4292,6 +4306,28 @@ hippoLabels();
   setTimeout(()=>{const b=document.getElementById('hfBub');if(b){hippoLabels();b.classList.add('show');setTimeout(()=>b.classList.remove('show'),6000)}},5200);
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches)setInterval(parle,40000)}
 
+/* Pièces jointes des propositions : dépôt privé « mayotte-pieces » (lecture réservée à l'admin) */
+const PJ_MAX=15*1024*1024;
+const PJ_TYPES={jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',heic:'image/heic',pdf:'application/pdf',doc:'application/msword',
+  docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',odt:'application/vnd.oasis.opendocument.text',
+  mp3:'audio/mpeg',m4a:'audio/mp4',aac:'audio/aac',ogg:'audio/ogg',oga:'audio/ogg',opus:'audio/opus',wav:'audio/wav',webm:'audio/webm'};
+const PJ_ACCEPT='image/*,audio/*,.pdf,.doc,.docx,.odt,.mp3,.m4a,.aac,.ogg,.opus,.wav,.webm';
+function pjExt(f){let e=(f.name.split('.').pop()||'').toLowerCase();if(e==='jpeg')e='jpg';if(PJ_TYPES[e])return e;
+  const t=(f.type||'').split(';')[0];return Object.keys(PJ_TYPES).find(k=>k!=='jpeg'&&k!=='oga'&&PJ_TYPES[k]===t)||''}
+function pjIcone(t){t=t||'';return /^image/.test(t)?'🖼️':/^audio/.test(t)?'🎧':/pdf/.test(t)?'📄':'📝'}
+function pjTaille(n){return n>1048576?(n/1048576).toFixed(1).replace('.',',')+' Mo':Math.max(1,Math.round(n/1024))+' ko'}
+async function pjEnvoie(f){let b=f,ext=pjExt(f);if(/^image\/(jpeg|png|webp)$/.test(f.type)){b=await shrinkImage(f);ext=b.type==='image/png'?'png':b.type==='image/webp'?'webp':'jpg'}
+  const id=uuid4()+'.'+ext,t=await sbToken();
+  const r=await fetch('/sb/storage/v1/object/mayotte-pieces/'+id,{method:'POST',headers:{apikey:SBK,Authorization:'Bearer '+t,'Content-Type':PJ_TYPES[ext],'x-upsert':'false'},body:b});
+  if(!r.ok)throw new Error('pièce '+r.status);return{id,nom:f.name.slice(0,120),type:PJ_TYPES[ext],taille:b.size}}
+// Côté admin : liens vers les pièces (téléchargées avec le jeton de l'admin, jamais publiques)
+function piecesAdmin(x){const p=(x&&x.pieces)||[];if(!p.length)return'';
+  return `<div class="pj-adm">${p.map(f=>`<button type="button" class="chip" data-piece="${esc(f.id)}" data-nom="${esc(f.nom||f.id)}">${pjIcone(f.type)} ${esc(f.nom||f.id)} <small>${pjTaille(f.taille||0)}</small></button>`).join('')}</div>`}
+document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-piece]');if(!b)return;e.preventDefault();
+  try{const t=await sbToken();const r=await fetch('/sb/storage/v1/object/authenticated/mayotte-pieces/'+encodeURIComponent(b.dataset.piece),{headers:{apikey:SBK,Authorization:'Bearer '+t}});
+    if(!r.ok)throw 0;const u=URL.createObjectURL(await r.blob());const a=document.createElement('a');a.href=u;a.download=b.dataset.nom;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+  catch(err){toast(L('Fichier inaccessible (connexion admin requise).','File unavailable (admin login required).'))}});
+
 /* =====================================================================
    7. PROPOSER UNE AMÉLIORATION (correction, ajout, fonctionnalité)
    ===================================================================== */
@@ -4303,6 +4339,10 @@ function openPropose(ctx){ctx=ctx||{key:'general',name:'',kind:'site'};const m=d
    <label>${L('Lieu ou sujet','Place or topic')}<input id="ppLieu" maxlength="120" value="${esc(ctx.name||'')}" placeholder="${L('Ex. : Mosquée de Sada, la carte, le quiz…','E.g. Sada mosque, the map, the quiz…')}"></label>
    <label>${L('Ton message','Your message')}<textarea id="ppTxt" rows="5" maxlength="2000" required placeholder="${L('Explique ce qu’il faut corriger, ajouter ou créer…','Explain what should be fixed, added or created…')}"></textarea></label>
    <label>${L('Source (lien, livre, témoignage) — facultatif','Source (link, book, testimony) — optional')}<input id="ppSrc" maxlength="300"></label>
+   <div class="pj"><span class="pj-t">${L('Ajouter des fichiers — facultatif','Add files — optional')}</span>
+    <div class="pj-btns"><label class="chip pj-add">📎 ${L('Photo, PDF, Word ou audio','Photo, PDF, Word or audio')}<input id="ppFic" type="file" multiple accept="${PJ_ACCEPT}" class="sr"></label>
+    <button type="button" class="chip pj-rec" id="ppRec" hidden>🎙️ ${L('Enregistrer un audio','Record audio')}</button></div>
+    <ul class="pj-l" id="ppPj"></ul><small class="pj-n">${L('5 fichiers maximum, 15 Mo chacun. Seul l’administrateur les voit.','Up to 5 files, 15 MB each. Only the administrator sees them.')}</small></div>
    <label>${L('Ton e-mail pour te répondre — facultatif, jamais publié','Your email so we can reply — optional, never published')}<input id="ppMail" type="email" maxlength="160" autocomplete="email"></label>
    <p class="ok"><span aria-hidden="true">🛡️</span><span>${L('Rien n’est publié sans la validation de l’administrateur.','Nothing is published until the administrator approves it.')}</span></p>
    <button class="chip go" type="submit" style="justify-self:start;font-size:15px;padding:12px 20px">${L('Envoyer ma proposition','Send my suggestion')}</button>
@@ -4310,12 +4350,30 @@ function openPropose(ctx){ctx=ctx||{key:'general',name:'',kind:'site'};const m=d
   document.body.appendChild(m);let kind='correction';
   const close=()=>m.remove();m.querySelector('.x').onclick=close;m.addEventListener('click',e=>{if(e.target===m)close()});m.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
   m.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{kind=b.dataset.k;m.querySelectorAll('[data-k]').forEach(x=>{const on=x===b;x.setAttribute('aria-pressed',on);x.setAttribute('aria-checked',on)})});
+  const pj=[];const pjMsg=t=>{document.getElementById('ppMsg').textContent=t};
+  const pjDraw=()=>{document.getElementById('ppPj').innerHTML=pj.map((f,i)=>`<li><span aria-hidden="true">${pjIcone(f.type)}</span><span class="pj-nom">${esc(f.name)}</span><small>${pjTaille(f.size)}</small><button type="button" class="pj-x" data-i="${i}" aria-label="${L('Retirer','Remove')} ${esc(f.name)}">×</button></li>`).join('');
+    m.querySelectorAll('.pj-x').forEach(b=>b.onclick=()=>{pj.splice(+b.dataset.i,1);pjDraw()})};
+  const pjAjoute=fs=>{for(const f of fs){if(pj.length>=5){pjMsg(L('5 fichiers maximum.','5 files maximum.'));break}
+      if(!pjExt(f)){pjMsg(L('Type de fichier non accepté : ','File type not accepted: ')+f.name);continue}
+      if(f.size>PJ_MAX){pjMsg(L('Fichier trop lourd (15 Mo max) : ','File too large (15 MB max): ')+f.name);continue}pj.push(f)}pjDraw()};
+  document.getElementById('ppFic').onchange=e=>{pjAjoute([...e.target.files]);e.target.value=''};
+  // enregistrement d'un audio directement depuis le téléphone ou l'ordinateur
+  {const rb=document.getElementById('ppRec');if(window.MediaRecorder&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){rb.hidden=false;let rec=null,bouts=[],t0=0,tick=0;
+    const fin=()=>{clearInterval(tick);rb.classList.remove('on');rb.textContent='🎙️ '+L('Enregistrer un audio','Record audio')};
+    rb.onclick=async()=>{if(rec&&rec.state==='recording'){rec.stop();return}
+      try{const st=await navigator.mediaDevices.getUserMedia({audio:true});const ty=['audio/webm','audio/mp4','audio/ogg'].find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t))||'';
+        rec=new MediaRecorder(st,ty?{mimeType:ty}:undefined);bouts=[];rec.ondataavailable=e=>{if(e.data.size)bouts.push(e.data)};
+        rec.onstop=()=>{st.getTracks().forEach(t=>t.stop());fin();const tp=(rec.mimeType||ty||'audio/webm').split(';')[0];const ext=tp.includes('mp4')?'m4a':tp.includes('ogg')?'ogg':'webm';
+          const b=new Blob(bouts,{type:tp});if(b.size)pjAjoute([new File([b],L('audio','audio')+'-'+new Date().toTimeString().slice(0,5).replace(':','h')+'.'+ext,{type:tp})])};
+        rec.start();t0=Date.now();rb.classList.add('on');const up=()=>{const s=Math.round((Date.now()-t0)/1000);rb.textContent='⏹ '+L('Arrêter','Stop')+' · '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0');if(s>=300)rec.stop()};up();tick=setInterval(up,500)}
+      catch(err){pjMsg(L('Micro indisponible : autorise le micro ou ajoute un fichier audio.','Microphone unavailable: allow it or add an audio file.'))}}}}
   m.querySelector('form').onsubmit=async e=>{e.preventDefault();const msg=document.getElementById('ppMsg');const txt=document.getElementById('ppTxt').value.trim();
     if(txt.length<5){msg.textContent=L('Écris ton message avant d’envoyer.','Write your message before sending.');document.getElementById('ppTxt').focus();return}
     if(!DB||!UID){msg.textContent=L('Envoi impossible pour le moment. Réessaie plus tard.','Sending is not available right now. Please try again later.');return}
     const mail=document.getElementById('ppMail').value.trim();if(mail&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)){msg.textContent=L('L’adresse e-mail ne semble pas valide.','The email address does not look valid.');return}
     msg.textContent=L('Envoi…','Sending…');
-    try{await rmw('suggestions/'+UID,it=>[...it.slice(-199),{key:ctx.key||'general',name:document.getElementById('ppLieu').value.trim().slice(0,120)||L('Le site','The site'),kind:ctx.kind||'site',cat:kind,text:txt.slice(0,2000),src:document.getElementById('ppSrc').value.trim().slice(0,300),contact:mail.slice(0,160),at:new Date().toISOString(),status:'new'}]);
+    try{const pieces=[];for(let i=0;i<pj.length;i++){msg.textContent=L('Envoi des fichiers… ','Uploading files… ')+(i+1)+'/'+pj.length;pieces.push(await pjEnvoie(pj[i]))}
+      await rmw('suggestions/'+UID,it=>[...it.slice(-199),{key:ctx.key||'general',name:document.getElementById('ppLieu').value.trim().slice(0,120)||L('Le site','The site'),kind:ctx.kind||'site',cat:kind,text:txt.slice(0,2000),src:document.getElementById('ppSrc').value.trim().slice(0,300),contact:mail.slice(0,160),pieces,at:new Date().toISOString(),status:'new'}]);
       m.querySelector('form').innerHTML=`<h2>${L('Merci, c’est envoyé !','Thank you, it’s sent!')}<button class="x" type="button" aria-label="${L('Fermer','Close')}">×</button></h2><p>${L('L’administrateur vérifie chaque proposition avant de la publier.','The administrator checks every suggestion before publishing it.')}</p><button class="chip go" type="button" id="ppOk" style="justify-self:start">${L('Retour','Back')}</button>`;
       m.querySelector('.x').onclick=close;document.getElementById('ppOk').onclick=close;confetti(innerWidth/2,innerHeight/2,40)}
     catch(err){msg.textContent=L('L’envoi a échoué. Vérifie ta connexion et réessaie.','Sending failed. Check your connection and try again.')}};
