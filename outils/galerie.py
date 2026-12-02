@@ -7,6 +7,8 @@ UA = {'User-Agent': 'MayotteToufatech/1.0 (https://mayotte.toufatech.com; carte 
 LON0, LAT0, K, CS = 45.005, -12.625, 3000, math.cos(math.radians(12.83))
 RAYON = {'village': 900, 'plage': 400, 'ilot': 700, 'lac': 700, 'recif': 600, 'pointe': 500, 'passe': 800, 'mosquee': 200, 'culture': 250}
 MAXI = 6
+# Photos écartées à la main (hors sujet ou contenu incertain)
+ECARTEES = {'Hibiscus schizopetalus CS1.JPG', 'Mayotte Gendarmes mobiles.jpg', 'Xzm-picsay.jpg'}
 EXCLU = re.compile(r'\b(map|carte|locator|location|logo|flag|drapeau|blason|coat of arms|diagram|graph|chart|signature|stamp|timbre|plan)\b', re.I)
 LIBRE = re.compile(r'^(cc0|public domain|pd|cc[ -]by(-sa)?( \d\.\d)?.*|attribution.*)$', re.I)
 # Thèmes d'histoires sans lieu précis : recherche par mots-clés dans Commons
@@ -56,7 +58,7 @@ def infos(titres):
     for pg in (d.get('query') or {}).get('pages', []):
       ii = (pg.get('imageinfo') or [None])[0]
       if not ii or ii.get('mime') not in ('image/jpeg', 'image/png', 'image/webp') or ii.get('width', 0) < 500: continue
-      if EXCLU.search(pg['title']): continue
+      if EXCLU.search(pg['title']) or pg['title'][5:] in ECARTEES: continue
       m = ii.get('extmetadata') or {}
       lic = propre((m.get('LicenseShortName') or {}).get('value'))
       if not LIBRE.match(lic) or re.search(r'\bnd\b|\bnc\b', lic, re.I): continue
