@@ -1,0 +1,73 @@
+# Ajoute le bloc mayotte.toufatech.com au Caddyfile du VPS (sauvegarde avant, validation, restauration si erreur),
+# puis recharge le Caddy de toufatech SANS coupure (caddy reload) et vérifie le certificat HTTPS.
+services:
+  edit:
+    image: docker:cli
+    restart: "no"
+    volumes:
+      - /opt/toufatech/app/deploy:/deploy
+      - /var/run/docker.sock:/var/run/docker.sock
+    command:
+      - sh
+      - -c
+      - |
+        set -e
+        F=/deploy/Caddyfile
+        cp "$$F" /deploy/Caddyfile.avant-mayotte
+        if grep -q '^mayotte.toufatech.com' "$$F"; then
+          echo "BLOC DEJA PRESENT : remplacement"
+          awk '/^# Carte interactive/{skip=1} /^mayotte.toufatech.com/{skip=1;inb=1} skip&&!inb&&!/^#/{skip=0} skip&&inb&&/^}$/{skip=0;inb=0;next} !skip' /deploy/Caddyfile.avant-mayotte > "$$F"
+        fi
+        cat >> "$$F" <<'BLOC'
+
+        # Carte interactive Mayotte Toufatech (projet Docker mayotte). Site public, indexable.
+        # /sb/... : seules les routes utiles de Supabase (fonctions mayotte_*, connexion, dépôt de photos) ; /_blob/... : photos publiées.
+        mayotte.toufatech.com {
+          encode zstd gzip
+          header {
+            X-Content-Type-Options nosniff
+            X-Frame-Options DENY
+            Referrer-Policy strict-origin-when-cross-origin
+            Permissions-Policy "camera=(), microphone=(), geolocation=()"
+            Strict-Transport-Security "max-age=63072000; includeSubDomains"
+            Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+            -Server
+          }
+          @sb path /sb/rest/v1/rpc/mayotte_* /sb/auth/v1/token /sb/auth/v1/signup /sb/auth/v1/logout /sb/auth/v1/recover /sb/storage/v1/object/mayotte/*
+          handle @sb {
+            uri strip_prefix /sb
+            reverse_proxy supabase-envoy:8000 {
+              header_up Host supabase.toufatech.com
+            }
+          }
+          handle /sb/* {
+            respond 404
+          }
+          handle_path /_blob/* {
+            rewrite * /storage/v1/object/public/mayotte{path}
+            reverse_proxy supabase-envoy:8000 {
+              header_up Host supabase.toufatech.com
+            }
+          }
+          handle {
+            header / Cache-Control "no-cache"
+            header /assets/* Cache-Control "public, max-age=86400"
+            reverse_proxy mayotte-web:8080
+          }
+        }
+
+        BLOC
+        echo "BLOC AJOUTE"
+        if docker run --rm -v /opt/toufatech/app/deploy/Caddyfile:/etc/caddy/Caddyfile:ro caddy:2 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile > /tmp/v 2>&1; then
+          echo "VALIDE"
+        else
+          tail -3 /tmp/v
+          echo "INVALIDE : restauration du Caddyfile d origine"
+          cat /deploy/Caddyfile.avant-mayotte > "$$F"
+          exit 1
+        fi
+        docker exec toufatech-caddy-1 caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile && echo "RECHARGE SANS COUPURE"
+        sleep 30
+        docker logs --since 90s toufatech-caddy-1 2>&1 | grep -iE 'mayotte|error' | tail -10 | cut -c1-300
+        docker exec toufatech-caddy-1 wget -qO- --server-response https://mayotte.toufatech.com/ 2>&1 | head -1 || true
+        echo "TERMINE"
