@@ -915,7 +915,7 @@ body.guiding .hippo-fab{display:none}
 .guide.talk .gd-hippo img{animation:hipTalk .34s ease-in-out infinite alternate}
 @keyframes hipTalk{to{transform:translateY(-3px) rotate(-5deg) scale(1.05)}}
 .vbody .imp p{border-left:3px solid var(--select);padding-left:12px}
-@media (min-width:1000px){.hippo-fab{right:22px;bottom:240px;width:78px;height:78px}}
+@media (min-width:1000px){.hippo-fab{right:76px;bottom:56px;width:78px;height:78px}}
 @media (prefers-reduced-motion:reduce){.hippo-fab .hf-disc,.hippo-fab .hf-disc::after,.guide.talk .gd-hippo img,.hip-av img,.hip-az .az-img{animation:none}}
 /* ---------- Accueil : l'hippocampe dit coucou pendant le chargement ---------- */
 .hw-new{position:relative;display:grid;justify-items:center;animation:none}
@@ -960,6 +960,15 @@ body.guiding .hippo-fab{display:none}
 
 /* main en 3D (WebGL) : l'image plate de la main est cachée, le dessin 3D la remplace */
 .hi-coucou{overflow:visible}.hi-coucou.gl .hi-main{opacity:0;animation:none}
+
+/* Sources : visibles seulement pour l'administrateur connecté (classe mt-admin), pas pour le public.
+   On garde la mention « position indicative / pas une carte marine » (sécurité). */
+body:not(.mt-admin) .srcs > :not(.note){display:none!important}
+body:not(.mt-admin) .srcs{border-top:0!important;padding-top:0!important;margin-top:8px!important}
+body:not(.mt-admin) .srcs:not(:has(.note)){display:none!important}
+body:not(.mt-admin) p.note:has(> a[target="_blank"]){display:none!important}
+body:not(.mt-admin) .fiab{display:none!important}
+body.mt-admin .srcs h3::after{content:" · visible admin seulement";font-size:11px;font-weight:600;color:var(--accent);letter-spacing:0;text-transform:none}
 
 </style>
 <meta name="description" content="Mayotte Toufatech : carte interactive de Mayotte. Villages, plages, îlots, mosquées, personnages historiques, histoire, culture, cuisine et quiz, en français et en anglais.">
@@ -3665,6 +3674,7 @@ async function v2InitBase(){
   if(window.claude&&window.claude.use)return; // dans Claude : la base intégrée reste utilisée
   DB=SBDB;ASSETS=SBASSETS;UID=visitorId();CAN_EDIT=false;
   if(SESS){try{CAN_EDIT=!!(await rpc('mayotte_est_admin'))}catch(e){CAN_EDIT=false}}
+  document.body.classList.toggle('mt-admin',!!CAN_EDIT);
   try{refreshDynamic()}catch(e){}
   if(location.hash==='#admin')goAdmin();
 }
@@ -3966,6 +3976,62 @@ function startGuide(id){const g=(GSET||[]).find(x=>x.id===id)||[...hippoGuides()
   gdGo(0)}
 function stopGuide(quiet){if(!GD&&quiet)return;if(GD){clearTimeout(GD.timer);clearTimeout(GD.t2);if(GD.g.circ&&typeof activeCircuit!=='undefined'&&activeCircuit===GD.g.id){try{setCircuit(GD.g.id)}catch(e){}}}GD=null;v2stop();document.body.classList.remove('guiding');const d=document.getElementById('guide');if(d)d.remove()}
 window.addEventListener('hashchange',()=>{if(GD&&location.hash&&location.hash!=='#carte')stopGuide(true)});
+/* =====================================================================
+   NAVIGATION FLUIDE SUR LA CARTE
+   - molette de souris : zoom animé et doux vers le pointeur (les crans s'enchaînent sans à-coups)
+   - pavé tactile : glisser à deux doigts = se déplacer, pincer = zoomer
+   - Maj + molette : se déplacer de gauche à droite
+   - clic molette maintenu (ou clic gauche) + glisser : se déplacer, avec un élan au lâcher
+   - double-clic : zoom avant animé à l'endroit cliqué
+   - villages plus faciles à attraper (zone de clic agrandie)
+   ===================================================================== */
+{let ZT=null,anim=0,elan=0,padJusqua=0;
+  const vueCible=()=>ZT?{...ZT}:{x:view.x,y:view.y,w:view.w,h:view.h};
+  const stopElan=()=>{cancelAnimationFrame(elan);elan=0};
+  const borneW=w=>Math.min(Math.max(w,40),VB.w*1.3*1.9);
+  function anime(){anim=0;if(!ZT)return;const k=.24;
+    view.x+=(ZT.x-view.x)*k;view.y+=(ZT.y-view.y)*k;view.w+=(ZT.w-view.w)*k;view.h=view.w*box.clientHeight/box.clientWidth;
+    if(Math.abs(ZT.w-view.w)<ZT.w*.002&&Math.abs(ZT.x-view.x)<ZT.w*.001&&Math.abs(ZT.y-view.y)<ZT.w*.001){view.x=ZT.x;view.y=ZT.y;view.w=ZT.w;view.h=ZT.h;ZT=null;render();return}
+    render();anim=requestAnimationFrame(anime)}
+  function zoomVers(f,px,py){stopElan();const T=vueCible(),b=svg.getBoundingClientRect();
+    const cx=T.x+(px-b.left)/b.width*T.w,cy=T.y+(py-b.top)/b.height*T.h;const nw=borneW(T.w/f),nh=nw*box.clientHeight/box.clientWidth;
+    ZT={x:cx-(cx-T.x)*(nw/T.w),y:cy-(cy-T.y)*(nh/T.h),w:nw,h:nh};if(matchMedia('(prefers-reduced-motion: reduce)').matches){view={...ZT};ZT=null;render();return}if(!anim)anim=requestAnimationFrame(anime)}
+  function deplace(dxPx,dyPx){ZT=null;stopElan();const s=ppu();view.x+=dxPx/s;view.y+=dyPx/s;render()}
+  // la molette est gérée ici, avant l'ancien réglage (zoom brusque à chaque cran)
+  box.addEventListener('wheel',e=>{if(!e.target.closest||!e.target.closest('#mapbox svg'))return;e.preventDefault();e.stopPropagation();
+    try{if(typeof peekPinned!=='undefined'&&peekPinned)hidePeek(true)}catch(_){}
+    const now=performance.now(),petit=e.deltaMode===0&&!e.ctrlKey&&(Math.abs(e.deltaX)>.5||!Number.isInteger(e.deltaY)||Math.abs(e.deltaY)<40);
+    if(petit)padJusqua=now+350;                     // pavé tactile reconnu : on reste en mode « glisser » pendant le geste
+    const pave=!e.ctrlKey&&e.deltaMode===0&&now<padJusqua;
+    if(e.shiftKey&&!e.ctrlKey){deplace(e.deltaX||e.deltaY,0);return}
+    if(pave){deplace(e.deltaX,e.deltaY);return}
+    const dy=e.deltaY*(e.deltaMode===1?33:e.deltaMode===2?400:1);
+    zoomVers(Math.exp(-dy*(e.ctrlKey?.011:.0024)),e.clientX,e.clientY)},{passive:false,capture:true});
+  // clic molette : pas de défilement automatique du navigateur, on glisse la carte
+  svg.addEventListener('mousedown',e=>{if(e.button===1)e.preventDefault()});
+  svg.addEventListener('auxclick',e=>{if(e.button===1)e.preventDefault()});
+  // élan : on mesure la vitesse pendant le glisser et on la prolonge au lâcher
+  let traces=[];
+  svg.addEventListener('pointerdown',()=>{ZT=null;stopElan();traces=[]},true);
+  svg.addEventListener('pointermove',e=>{if(!svg.classList.contains('drag'))return;traces.push([performance.now(),e.clientX,e.clientY]);if(traces.length>6)traces.shift()},true);
+  svg.addEventListener('pointerup',e=>{if(e.pointerType==='touch'&&e.isPrimary===false)return;const t=traces;traces=[];if(t.length<3)return;
+    const a=t[0],z=t[t.length-1],dt=z[0]-a[0];if(dt<=0||performance.now()-z[0]>80)return;
+    let vx=(z[1]-a[1])/dt*16,vy=(z[2]-a[2])/dt*16;if(Math.hypot(vx,vy)<4||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    const pas=()=>{vx*=.9;vy*=.9;deplace(-vx,-vy);if(Math.hypot(vx,vy)>.4)elan=requestAnimationFrame(pas);else elan=0};elan=requestAnimationFrame(pas)});
+  // double-clic : zoom avant doux
+  svg.addEventListener('dblclick',e=>{if(e.target.closest('.mk,.v2m,.v2bub'))return;e.preventDefault();zoomVers(2,e.clientX,e.clientY)});
+  // villages : zone de clic plus large (au moins 16 px à l'écran)
+  layoutHooks.push((s,u)=>{u=u||1/ppu();(DATA.villages||[]).forEach(v=>{if(v.hit){const r=+v.hit.getAttribute('r')||0;const m=16*u;if(r<m)v.hit.setAttribute('r',m)}})});
+  // boutons + et − : zoom animé aussi
+  const zi=document.getElementById('zin'),zo=document.getElementById('zout');
+  const centre=()=>{const b=svg.getBoundingClientRect();return[b.left+b.width/2,b.top+b.height/2]};
+  if(zi)zi.onclick=()=>zoomVers(1.6,...centre());if(zo)zo.onclick=()=>zoomVers(1/1.6,...centre());
+  // clavier : flèches pour se déplacer, + et − pour zoomer (quand la carte a le focus)
+  box.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select,button,a'))return;const k=e.key,p=80;
+    if(k==='ArrowLeft')deplace(-p,0);else if(k==='ArrowRight')deplace(p,0);else if(k==='ArrowUp')deplace(0,-p);else if(k==='ArrowDown')deplace(0,p);
+    else if(k==='+'||k==='=')zoomVers(1.5,...centre());else if(k==='-')zoomVers(1/1.5,...centre());else return;e.preventDefault()});
+}
+
 function melangeS(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 /* =====================================================================
    6 bis. L'HIPPOCAMPE GUIDE : bouton animé, chapitres de A à Z, tours de l'île, stories
@@ -4162,7 +4228,7 @@ function openHippo(){const pris=new Set();const VIS=[0,1,2].map(k=>visiteAuHasar
    ${nst.length?`<h3>${L('Les stories de Nyora','Nyora’s stories')}</h3><div class="hip-st">${nst.map(i=>`<button class="chip" type="button" data-st="${i}" style="--c:${STORYSET[i].c}">${esc(STORYSET[i].ini)} ${esc(STORYSET[i].t)}</button>`).join('')}</div>`:''}
    <h3>${L('Le tour de l’île','Around the island')}</h3><div class="gpick">${to.map(g=>`<button type="button" data-g="${g.id}"><b>${esc(g.t)}</b><small>${esc(g.s)} · ${g.objs.length} ${L('étapes','stops')}</small></button>`).join('')}</div>
    ${ot.length?`<h3>${L('Circuits thématiques','Themed tours')}</h3><div class="gpick">${ot.map(g=>`<button type="button" data-g="${g.id}"><b>${esc(g.t)}</b><small>${esc(v2cut(g.s,110))} · ${g.objs.length} ${L('étapes','stops')}</small></button>`).join('')}</div>`:''}
-   <p class="note">${L('La carte se déplace toute seule et une voix raconte chaque étape. Tu peux mettre en pause, revenir ou couper le son à tout moment. Les textes viennent de sources publiques citées dans chaque fiche.','The map moves on its own and a voice tells each stop. You can pause, go back or mute at any time. Texts come from public sources cited on each page.')}</p></div>`;
+   <p class="note">${L('La carte se déplace toute seule et une voix raconte chaque étape. Tu peux mettre en pause, revenir ou couper le son à tout moment. Les textes sont rédigés à partir de sources publiques vérifiées.','The map moves on its own and a voice tells each stop. You can pause, go back or mute at any time. Texts are written from checked public sources.')}</p></div>`;
   document.body.appendChild(m);const close=()=>m.remove();m.querySelector('.x').onclick=close;m.addEventListener('click',e=>{if(e.target===m)close()});m.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
   m.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{close();startGuide(b.dataset.g)});
   m.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{close();openStory(+b.dataset.st)});
@@ -4224,7 +4290,7 @@ async function goAdmin(){
   const box2=document.getElementById('adBox');
   if(logged){box2.innerHTML=`<p>${L('Connecté','Signed in')} : <b>${esc(SESS.email||'')}</b></p><div class="sg-actions">${CAN_EDIT?`<button class="chip go" type="button" id="adMod">${L('Ouvrir « À valider »','Open “To review”')}</button>`:''}<button class="chip" type="button" id="adOut">${L('Se déconnecter','Sign out')}</button></div>`;
     const mb=document.getElementById('adMod');if(mb)mb.onclick=()=>goModeration();
-    document.getElementById('adOut').onclick=async()=>{try{await fetch('/sb/auth/v1/logout',{method:'POST',headers:{apikey:SBK,Authorization:'Bearer '+(SESS&&SESS.access_token)}})}catch(e){}saveSess(null);CAN_EDIT=false;try{refreshModBadge()}catch(e){}goAdmin()};
+    document.getElementById('adOut').onclick=async()=>{try{await fetch('/sb/auth/v1/logout',{method:'POST',headers:{apikey:SBK,Authorization:'Bearer '+(SESS&&SESS.access_token)}})}catch(e){}saveSess(null);CAN_EDIT=false;document.body.classList.remove('mt-admin');try{refreshModBadge()}catch(e){}goAdmin()};
     if(CAN_EDIT)loadContacts()}
   else{box2.innerHTML=`<form id="adForm" class="adminbox" novalidate><label>E-mail<input id="adMail" type="email" autocomplete="username" required></label><label>${L('Mot de passe','Password')}<input id="adPw" type="password" autocomplete="current-password" minlength="8" required></label>
      <div class="sg-actions"><button class="chip go" type="submit">${L('Se connecter','Sign in')}</button><button class="chip" type="button" id="adNew">${L('Créer mon compte','Create my account')}</button></div><p class="note" id="adMsg" role="status"></p>
@@ -4233,7 +4299,7 @@ async function goAdmin(){
     document.getElementById('adForm').onsubmit=async e=>{e.preventDefault();msg.textContent=L('Connexion…','Signing in…');
       try{const j=await authCall('token?grant_type=password',{email:document.getElementById('adMail').value.trim(),password:document.getElementById('adPw').value});
         saveSess({access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600),email:j.user&&j.user.email});
-        try{CAN_EDIT=!!(await rpc('mayotte_est_admin'))}catch(err){CAN_EDIT=false}try{refreshDynamic()}catch(err){}goAdmin()}
+        try{CAN_EDIT=!!(await rpc('mayotte_est_admin'))}catch(err){CAN_EDIT=false}document.body.classList.toggle('mt-admin',!!CAN_EDIT);try{refreshDynamic()}catch(err){}goAdmin()}
       catch(err){msg.textContent=L('Connexion refusée : ','Sign-in refused: ')+err.message}};
     document.getElementById('adNew').onclick=async()=>{const email=document.getElementById('adMail').value.trim(),pw=document.getElementById('adPw').value;
       if(!email||pw.length<8){msg.textContent=L('Indique ton e-mail et un mot de passe de 8 caractères minimum.','Enter your email and a password of at least 8 characters.');return}
