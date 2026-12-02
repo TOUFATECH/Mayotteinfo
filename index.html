@@ -938,8 +938,8 @@ body.guiding .hippo-fab{display:none}
 .hip-vis button{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center;text-align:left}
 .hip-vis .ico{grid-row:span 2;font-size:26px}
 
-/* nouveau logo : badge rond de la mascotte */
-.brand-logo{border-radius:50%;object-fit:cover;width:38px;height:38px;box-shadow:0 2px 8px rgb(6 20 26 / .18)}
+/* logo : icône « lagon qui salue » (mascotte mahoraise) */
+.brand-logo{border-radius:22%;object-fit:cover;width:40px;height:40px;box-shadow:0 3px 10px rgb(6 20 26 / .22)}
 @media (max-width:620px){.brand-logo,body.fs .brand-logo{width:32px;height:32px}}
 
 .voix-note{position:fixed;z-index:3100;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top,0px));max-width:520px;margin:0 auto;display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:12px 14px;border-radius:16px;background:#12303d;color:#fff;box-shadow:0 10px 30px rgb(0 0 0 / .3);font-size:14px;line-height:1.4;animation:stIn .3s ease}
@@ -961,7 +961,7 @@ body.guiding .hippo-fab{display:none}
 
 
 <header class="topbar">
-    <a class="brand" href="#" id="brandHome" aria-label="Carte de Mayotte, accueil"><img class="brand-logo" src="assets/hippo/logo-rond.webp" alt="" width="38" height="38"><span class="wm">Mayotte</span></a>
+    <a class="brand" href="#" id="brandHome" aria-label="Carte de Mayotte, accueil"><img class="brand-logo" src="assets/hippo/logo-appli.webp" alt="" width="40" height="40"><span class="wm">Mayotte</span></a>
     <div class="search">
       <svg class="s-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
       <input id="q" type="search" placeholder="Rechercher un lieu…" autocomplete="off" aria-label="Rechercher sur la carte">
@@ -2351,9 +2351,9 @@ async function makeShareImage(o){
   for(let y=1180;y<H+60;y+=46){g.beginPath();for(let x=0;x<=W;x+=20)g.lineTo(x,y+Math.sin(x/70+y/90)*12);g.stroke()}
   // mascotte (nouveau logo)
   try{const ld=src=>new Promise((r,j)=>{const im=new Image();im.onload=()=>r(im);im.onerror=j;im.src=src});
-    const lg=await ld('assets/hippo/logo-rond.webp');
+    const lg=await ld('assets/hippo/logo-appli.webp');
     if(!o.map){try{const mc=await ld('assets/hippo/coucou.webp');g.save();g.globalAlpha=.18;g.drawImage(mc,W-470,H-1050,400,862);g.restore()}catch(e){}}
-    g.fillStyle='rgba(255,255,255,.94)';g.beginPath();g.arc(160,210,92,0,7);g.fill();g.save();g.beginPath();g.arc(160,210,84,0,7);g.clip();g.drawImage(lg,76,126,168,168);g.restore()}catch(e){}
+    g.save();g.shadowColor='rgba(0,0,0,.25)';g.shadowBlur=24;g.drawImage(lg,72,122,176,176);g.restore()}catch(e){}
   g.fillStyle='#ffffff';g.textBaseline='alphabetic';
   g.font=`700 44px ${D}`;g.fillText('Mayotte',280,200);
   g.font=`400 30px ${B}`;g.fillStyle='rgba(255,255,255,.75)';g.fillText(L('Carte interactive','Interactive map'),282,244);
