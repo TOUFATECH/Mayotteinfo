@@ -1,4 +1,4 @@
-# Construit galerie/galerie.json : photos libres de droit (Wikimedia Commons) pour chaque lieu de la carte
+# Construit assets/galerie.json : photos libres de droit (Wikimedia Commons) pour chaque lieu de la carte
 # et pour chaque thème d'histoire. Lancé par .github/workflows/galerie.yml (Wikimedia n'est pas joignable ailleurs).
 # Seules les licences libres sont gardées (CC0, domaine public, CC BY, CC BY-SA) avec auteur + licence pour l'attribution.
 import json, math, re, time, urllib.parse, urllib.request
@@ -92,6 +92,6 @@ for th, qs in THEMES.items():
   mot = re.compile(MOTS.get(th, th), re.I)
   photos = [p for p in infos(titres) if mot.search(p['f'] + ' ' + p['d'])][:8]
   if photos: res['themes'][th] = photos
-json.dump(res, open('galerie/galerie.json', 'w'), ensure_ascii=False, separators=(',', ':'))
+json.dump(res, open('assets/galerie.json', 'w'), ensure_ascii=False, separators=(',', ':'))
 print('lieux avec photos :', len(res['lieux']), '/', len(lieux), '· thèmes :', {k: len(v) for k, v in res['themes'].items()},
       '· photos :', sum(map(len, res['lieux'].values())))

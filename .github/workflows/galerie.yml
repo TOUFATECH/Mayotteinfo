@@ -16,5 +16,5 @@ jobs:
       - name: Enregistre galerie.json s'il a changé
         run: |
           git config user.name "galerie-bot"; git config user.email "galerie-bot@users.noreply.github.com"
-          git add galerie/galerie.json
+          git add assets/galerie.json
           git diff --cached --quiet || (git commit -m "Galerie : photos libres de Wikimedia Commons" && git pull --rebase -q && git push)

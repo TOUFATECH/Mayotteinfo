@@ -4354,10 +4354,10 @@ document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.c
 
 /* =====================================================================
    GALERIE : photos libres de droit (Wikimedia Commons) pour chaque lieu et chaque histoire.
-   Données : galerie/galerie.json (construit par l'Action « Galerie de photos libres »).
+   Données : assets/galerie.json (construit par l'Action « Galerie de photos libres »).
    Chaque photo garde son auteur et sa licence (obligatoire pour les licences CC BY / CC BY-SA).
    ===================================================================== */
-let GAL=null;const galPret=fetch('galerie/galerie.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{GAL=j||{lieux:{},themes:{}};return GAL}).catch(()=>(GAL={lieux:{},themes:{}}));
+let GAL=null;const galPret=fetch('assets/galerie.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{GAL=j||{lieux:{},themes:{}};return GAL}).catch(()=>(GAL={lieux:{},themes:{}}));
 const galGrand=u=>(u||'').replace(/\/(\d+)px-([^/]+)$/,(m,w,f)=>'/1280px-'+f);
 function galCredit(p){return `${esc(p.a)} · ${p.lu?`<a href="${esc(p.lu)}" target="_blank" rel="noopener">${esc(p.l)}</a>`:esc(p.l)} · <a href="${esc(p.u)}" target="_blank" rel="noopener">Wikimedia Commons</a>`}
 function galSection(ph,titre){if(!ph||!ph.length)return null;const s=document.createElement('section');s.className='gal';
