@@ -926,6 +926,17 @@ body.guiding .hippo-fab{display:none}
 @keyframes hiCoucou{0%,100%{transform:rotate(0)}25%{transform:rotate(-7deg) translateY(-6px)}75%{transform:rotate(6deg) translateY(-3px)}}
 @keyframes hiBulle{to{opacity:1;transform:none}}
 @media (max-width:520px){.hi-bulle{left:50%;top:-74px;transform-origin:50% 100%;translate:-50% 0}}
+/* ---------- visites variées : défis et visites du moment ---------- */
+.guide .gq{display:grid;gap:8px}
+.guide .gq .qq{margin:0;font-weight:700;color:var(--ink);font-size:15px;max-height:none}
+.guide .gq .qo{display:flex;flex-wrap:wrap;gap:8px}
+.guide .gq .chip{min-height:40px}
+.guide .gq .chip.ok{background:#2ecc8f;color:#06141a;border-color:#2ecc8f}
+.guide .gq .chip.ko{background:#e86f5a;color:#fff;border-color:#e86f5a}
+.hipbox h3 .relance{float:right;margin-top:-6px;text-transform:none;letter-spacing:0;font-size:13px}
+.hip-vis{grid-template-columns:1fr}
+.hip-vis button{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center;text-align:left}
+.hip-vis .ico{grid-row:span 2;font-size:26px}
 
 </style>
 <meta name="description" content="Mayotte Toufatech : carte interactive de Mayotte. Villages, plages, îlots, mosquées, personnages historiques, histoire, culture, cuisine et quiz, en français et en anglais.">
@@ -3821,11 +3832,11 @@ let GD=null;
 function guideText(o){if(o.hippo)return o.x;if(o.v2)return[o.accroche,v2paras(o.histoire)[0]].filter(Boolean).map(t=>v2cut(t,320)).join(' ');
   if(!o.kind){const s=(STORIES.villages||{})[norm(o.n)]||{};const h=typeof s.histoire==='string'?v2paras(s.histoire)[0]:'';return v2cut([s.accroche||accrocheOf(o),h].filter(Boolean).join(' '),340)}
   return v2cut([o.accroche,v2paras(o.histoire)[0]].filter(Boolean).join(' '),340)}
-function startGuide(id){const g=[...hippoGuides(),...guides()].find(x=>x.id===id);if(!g)return;stopGuide(true);goHome();
+function startGuide(id){const g=(GSET||[]).find(x=>x.id===id)||[...hippoGuides(),...guides()].find(x=>x.id===id);if(!g)return;stopGuide(true);goHome();
   if(g.circ&&typeof activeCircuit!=='undefined'&&activeCircuit!==id){try{setCircuit(id)}catch(e){}}
   GD={g,i:0,playing:true,voice:true,timer:0,t0:0,dur:11000};document.body.classList.add('guiding');hidePeek(true);
   const d=document.createElement('div');d.className='guide';d.id='guide';d.setAttribute('role','region');d.setAttribute('aria-label',L('Guide automatique','Auto guide'));
-  d.innerHTML=`<button class="x" type="button" id="gdX" aria-label="${L('Arrêter le guide','Stop the guide')}">×</button><div class="k" id="gdK"></div><h3 id="gdH"></h3><p id="gdP"></p><div class="pb"><b id="gdB"></b></div>
+  d.innerHTML=`<button class="x" type="button" id="gdX" aria-label="${L('Arrêter le guide','Stop the guide')}">×</button><div class="k" id="gdK"></div><h3 id="gdH"></h3><p id="gdP"></p><div class="gq" id="gdQ" hidden></div><div class="pb"><b id="gdB"></b></div>
    <div class="ctl"><button class="ic" type="button" id="gdPrev" aria-label="${L('Étape précédente','Previous stop')}">⏮</button><button class="ic main" type="button" id="gdPlay" aria-label="Pause">⏸</button><button class="ic" type="button" id="gdNext" aria-label="${L('Étape suivante','Next stop')}">⏭</button>
    <button class="ic" type="button" id="gdVoice" aria-pressed="true" aria-label="${L('Voix','Voice')}">🔊</button><button class="chip" type="button" id="gdOpen">${L('Fiche','Page')}</button></div>`;
   document.body.appendChild(d);
@@ -3835,19 +3846,9 @@ function startGuide(id){const g=[...hippoGuides(),...guides()].find(x=>x.id===id
   document.getElementById('gdOpen').onclick=()=>{let o=GD.g.objs[GD.i];if(o.hippo)o=o.o;if(!o)return;stopGuide();if(o.v2)goV2(o);else openObj(o)};
   if(g.hippo){d.classList.add('hip');d.insertAdjacentHTML('afterbegin',`<span class="gd-hippo" aria-hidden="true">${hipImg('badge')}</span>`)}
   gdGo(0)}
-function gdGo(i){if(!GD)return;const n=GD.g.objs.length;if(i<0)i=0;if(i>=n){stopGuide();toast(L('Circuit terminé ! Bravo 🎉','Tour complete! Well done 🎉'));return}
-  GD.i=i;clearTimeout(GD.timer);v2stop();hidePeek(true);const o=GD.g.objs[i];
-  document.getElementById('gdK').textContent=`${(o.hk||GD.g.t).toUpperCase()} · ${L('ÉTAPE','STOP')} ${i+1} / ${n}`;document.getElementById('gdH').textContent=o.n;const txt=guideText(o);const gp=document.getElementById('gdP');gp.textContent=txt;gp.scrollTop=0;
-  const ob=document.getElementById('gdOpen');if(ob)ob.hidden=!!(o.hippo&&!o.o);
-  if(o.xy){const w=o.hw||Math.max(200,Math.min(300,view.w));const hU=w*box.clientHeight/box.clientWidth;flyTo(o.xy[0],o.xy[1]+hU*(v2Mobile()?.18:0),w,900)}else hippoWide();
-  if(o.v2&&!showKinds.has(o.kind)){showKinds.add(o.kind);layout()}
-  const bar=document.getElementById('gdB');bar.style.transition='none';bar.style.width='0';
-  if(!GD.playing)return;
-  const next=()=>{GD.timer=setTimeout(()=>gdGo(GD.i+1),900)};
-  if(GD.voice){const gd=document.getElementById('guide');if(gd)gd.classList.add('talk');v2speak(o.n+'. '+txt,()=>{const g2=document.getElementById('guide');if(g2)g2.classList.remove('talk');if(GD&&GD.playing&&GD.i===i){bar.style.width='100%';next()}});requestAnimationFrame(()=>{bar.style.transition='width 20s linear';bar.style.width='90%'})}
-  else{const du=Math.min(30000,Math.max(GD.dur,txt.length*60));requestAnimationFrame(()=>{bar.style.transition=`width ${du}ms linear`;bar.style.width='100%'});GD.timer=setTimeout(()=>gdGo(GD.i+1),du)}}
-function stopGuide(quiet){if(!GD&&quiet)return;if(GD){clearTimeout(GD.timer);if(GD.g.circ&&typeof activeCircuit!=='undefined'&&activeCircuit===GD.g.id){try{setCircuit(GD.g.id)}catch(e){}}}GD=null;v2stop();document.body.classList.remove('guiding');const d=document.getElementById('guide');if(d)d.remove()}
+function stopGuide(quiet){if(!GD&&quiet)return;if(GD){clearTimeout(GD.timer);clearTimeout(GD.t2);if(GD.g.circ&&typeof activeCircuit!=='undefined'&&activeCircuit===GD.g.id){try{setCircuit(GD.g.id)}catch(e){}}}GD=null;v2stop();document.body.classList.remove('guiding');const d=document.getElementById('guide');if(d)d.remove()}
 window.addEventListener('hashchange',()=>{if(GD&&location.hash&&location.hash!=='#carte')stopGuide(true)});
+function melangeS(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 /* =====================================================================
    6 bis. L'HIPPOCAMPE GUIDE : bouton animé, chapitres de A à Z, tours de l'île, stories
    ===================================================================== */
@@ -3878,7 +3879,7 @@ function hipSteps(c){const st=[{hippo:1,n:c.titre,x:c.intro,hk:c.titre,xy:null}]
   const def=c.id==='barges'&&a&&z?{xy:[(a.xy[0]+z.xy[0])/2,(a.xy[1]+z.xy[1])/2],hw:300}:null;
   c.etapes.forEach(e=>{const f=hipFind(e.lieu);let xy=e.xy;if(xy&&(xy[0]<FB.x||xy[0]>FB.x+FB.w||xy[1]<FB.y||xy[1]>FB.y+FB.h))xy=null;
     const p=xy||(f&&f.xy)||(def&&def.xy)||null;st.push({hippo:1,n:e.t,x:e.x,hk:c.titre,xy:p,o:f||null,sources:e.sources,hw:(!xy&&!f&&def)?def.hw:240})});return st}
-function hippoGuides(){const az=[];HIP.forEach(c=>az.push(...hipSteps(c)));
+var hippoGuides=function(){const az=[];HIP.forEach(c=>az.push(...hipSteps(c)));
   const T=(id,t,s,objs)=>({id,t,s,objs,tour:1});
   return[{id:'hip-az',t:L('Mayotte de A à Z','Mayotte from A to Z'),s:L('Toute l’histoire de l’île avec l’hippocampe','The whole story of the island with the seahorse'),objs:az,hippo:1},
     ...HIP.map(c=>({id:'hip-'+c.id,t:c.titre,s:c.intro,objs:hipSteps(c),hippo:1,ico:HIP_ICO[c.id]})),
@@ -3900,17 +3901,141 @@ function hipSlides(e,k){return hipChunks(e.x,300).map((p,i)=>({k,h:i?'':e.t,p,o:
   if(dz1||dz2||lac)S.push({id:'dziani',t:L('Lac Dziani','Lake Dziani'),c:'#2fb39a',ini:'D',slides:[...(lac?[{k:L('Petite-Terre','Petite-Terre'),h:lac.n,p:lac.accroche||'',o:lac}]:[]),...(dz1?hipSlides(dz1,L('Lac Dziani','Lake Dziani')):[]),...(dz2?hipSlides(dz2,L('Lac Dziani','Lake Dziani')):[])]});
   const yl=chap('ylang');if(yl)S.push({id:'ylang',t:'Ylang-ylang',c:'#f2c230',ini:'🌼',slides:[{k:yl.titre,h:L('L’île aux parfums','The perfume island'),p:yl.intro},...yl.etapes.flatMap(e=>hipSlides(e,yl.titre))]});
   if(ba)S.push({id:'barges',t:L('Barges','Ferries'),c:'#f0b72f',ini:'⛴',slides:[{k:ba.titre,h:L('Grande-Terre ⇄ Petite-Terre','Grande-Terre ⇄ Petite-Terre'),p:ba.intro},...ba.etapes.flatMap(e=>hipSlides(e,ba.titre))]});
-  STORYSET.splice(1,0,...S);drawStoryRow()}
+  STORYSET.splice(1,0,...S);{const m=melangeS(STORYSET);STORYSET.length=0;STORYSET.push(...m)}drawStoryRow()}
+/* =====================================================================
+   6 ter. DES VISITES QUI CHANGENT À CHAQUE FOIS
+   Ordre, choix des étapes, départ, sens du parcours, format (récit, « le savais-tu ? »,
+   petit défi, devinette) et phrases de l'hippocampe sont tirés au hasard à chaque ouverture.
+   Les étapes déjà vues par ce visiteur passent après les nouvelles.
+   ===================================================================== */
+const hasard=a=>a[Math.floor(Math.random()*a.length)];
+function melange(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const entre=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+// mémoire de ce que le visiteur a déjà vu (sur son appareil uniquement)
+let VUS={};try{VUS=JSON.parse(localStorage.getItem('mytVus')||'{}')||{}}catch(e){}
+const cleVue=o=>o.slug||(o.hippo?'h:'+o.n:'v:'+o.n);
+function marqueVu(o){VUS[cleVue(o)]=Date.now();try{localStorage.setItem('mytVus',JSON.stringify(VUS))}catch(e){}}
+// d'abord ce qui n'a jamais été vu (au hasard), puis le plus anciennement vu
+function priorite(list){return melange(list).sort((a,b)=>(VUS[cleVue(a)]||0)-(VUS[cleVue(b)]||0))}
+// parcours : départ au hasard puis toujours vers le lieu le plus proche (le trajet change avec le départ)
+function trajet(list){const r=list.filter(o=>o.xy);if(r.length<3)return r;const out=[];let cur=hasard(r),rest=r.filter(o=>o!==cur);out.push(cur);
+  while(rest.length){let bi=0,bd=1e18;rest.forEach((o,i)=>{const d=(o.xy[0]-cur.xy[0])**2+(o.xy[1]-cur.xy[1])**2;if(d<bd){bd=d;bi=i}});cur=rest.splice(bi,1)[0];out.push(cur)}return out}
+// zones de l'île
+const PT=o=>{const c=o.c&&comById[o.c];return!!(c&&/dzaoudzi|pamandzi/i.test(c.nom))||(o.xy&&o.xy[0]>ILE.cx+(ILE.x1-ILE.cx)*0.62)};
+function zoneDe(o){if(!o.xy)return null;if(PT(o))return'pt';const dy=o.xy[1]-ILE.cy,h=ILE.y1-ILE.y0;if(dy<-h*0.16)return'nord';if(dy>h*0.14)return'sud';return o.xy[0]<ILE.cx-10?'ouest':'centre'}
+const HZONES={ile:[L('toute l’île','the whole island'),L('de toute l’île','all over the island')],nord:[L('le nord','the north'),L('du nord','of the north')],sud:[L('le sud','the south'),L('du sud','of the south')],ouest:[L('l’ouest','the west'),L('de l’ouest','of the west')],centre:[L('le centre et l’est','the centre and east'),L('du centre et de l’est','of the centre and east')],pt:['Petite-Terre',L('de Petite-Terre','of Petite-Terre')]};
+const HTHEMES=[
+  {id:'plages',ico:'🏖️',n:L('Les plages','Beaches'),pool:()=>M.plages||[]},
+  {id:'villages',ico:'🏘️',n:L('Les villages','Villages'),pool:()=>DATA.villages||[]},
+  {id:'mosquees',ico:'🕌',n:L('Mosquées et histoires','Mosques and stories'),pool:()=>V2.mosquees||[]},
+  {id:'patrimoine',ico:'🏛️',n:L('Patrimoine et mémoire','Heritage and memory'),pool:()=>V2.culture||[]},
+  {id:'figures',ico:'👤',n:L('Sur les pas des grands noms','In the footsteps of great names'),pool:()=>V2.personnages||[]},
+  {id:'nature',ico:'🌿',n:L('Nature : îlots, lacs et caps','Nature: islets, lakes and capes'),pool:()=>[...(M.ilots||[]),...(M.lacs||[]),...(M.pointes||[]),...(M.passes||[])]},
+  {id:'melange',ico:'🎲',n:L('Balade surprise','Surprise stroll'),pool:()=>[...(DATA.villages||[]),...(M.plages||[]),...(V2.mosquees||[]),...(V2.culture||[]),...(M.ilots||[]),...(M.lacs||[])]}];
+// anecdotes des chapitres à glisser entre deux lieux, choisies selon la zone
+const ANEC_ZONE={pt:['barges','naissance','entrees'],centre:['ylang','montagnes','fonctionnement'],sud:['montagnes','naissance'],nord:['entrees','colonisation'],ouest:['colonisation','ylang'],ile:['naissance','colonisation','fonctionnement','montagnes','ylang','barges','entrees']};
+function anecdote(zone,deja){const ids=ANEC_ZONE[zone]||ANEC_ZONE.ile;const c=HIP.find(x=>x.id===hasard(ids));if(!c)return null;
+  const e=priorite(c.etapes.map(e=>({hippo:1,n:e.t,x:e.x,hk:c.titre,_e:e})).filter(s=>!deja.has(s.n)))[0];if(!e)return null;deja.add(e.n);const f=hipFind(e._e.lieu);
+  return{hippo:1,n:e.n,x:e.x,hk:e.hk,xy:e._e.xy||(f&&f.xy)||null,o:f||null,force:'savais'}}
+const VIS_TITRES=[(t,z)=>`${t} ${z[1]}`,(t,z)=>`${t} · ${z[0]}`];const VIS_TITRES_M=[(t,z,n)=>L(`${z[0].charAt(0).toUpperCase()+z[0].slice(1)} en ${n} étapes`,`${z[0].charAt(0).toUpperCase()+z[0].slice(1)} in ${n} stops`),(t,z)=>`${t} ${z[1]}`];
+function visiteAuHasard(k,pris){
+  for(let essai=0;essai<12;essai++){const th=hasard(HTHEMES);const zs=melange(Object.keys(HZONES));const zone=essai>8?'ile':zs[0];
+    const cle=th.id+'/'+zone;if(pris.has(cle)||(essai<9&&pris.has('t:'+th.id)))continue;
+    let pool=th.pool().filter(o=>o.xy&&(zone==='ile'||zoneDe(o)===zone));if(pool.length<4)continue;pris.add(cle);pris.add('t:'+th.id);
+    const n=Math.min(pool.length,entre(5,zone==='ile'?9:7));let objs=trajet(priorite(pool).slice(0,n));
+    if(Math.random()<.5)objs.reverse();
+    // une ou deux anecdotes de l'hippocampe glissées dans le parcours
+    const deja=new Set();const na=entre(1,2);for(let a=0;a<na;a++){const an=anecdote(zone,deja);if(an)objs.splice(entre(1,objs.length-1),0,an)}
+    const z=HZONES[zone];const titre=hasard(th.id==='melange'?VIS_TITRES_M:VIS_TITRES)(th.n,z,objs.length);
+    return{id:'vis-'+k,t:titre,s:hasard([L('Ta visite du moment','Your tour of the moment'),L('Composée rien que pour toi','Made just for you'),L('Jamais deux fois la même','Never the same twice')]),objs,ico:th.ico,vis:1,zone}}
+  return null}
+// Mayotte de A à Z : ordre des chapitres et étapes tirés au hasard (les chapitres d'histoire gardent l'ordre du temps)
+const CHRONO=new Set(['naissance','colonisation']);
+function hipStepsVar(c,max){const s=hipSteps(c);const intro=s[0],et=s.slice(1);let pickd=et;
+  if(max&&et.length>max){const keep=new Set(priorite(et).slice(0,max));pickd=et.filter(x=>keep.has(x))}
+  if(!CHRONO.has(c.id))pickd=melange(pickd);
+  intro.x=hasard([c.intro,c.intro,...HIP_INTROS.map(f=>f(c.titre))]);return[intro,...pickd]}
+const HIP_INTROS=[t=>L(`On change de décor : ${t} !`,`Change of scene: ${t}!`),t=>L(`Prochain chapitre : ${t}. Accroche-toi à ma queue !`,`Next chapter: ${t}. Hold on to my tail!`),t=>L(`J’adore cette partie : ${t}.`,`I love this part: ${t}.`)];
+// remplace les guides fixes de l'hippocampe par des versions tirées au hasard
+const _hippoGuides=hippoGuides;
+hippoGuides=function(){const g=_hippoGuides();const az=[];melange(HIP).forEach(c=>az.push(...hipStepsVar(c,entre(4,6))));
+  return g.map(x=>{if(x.id==='hip-az')return{...x,objs:az,s:L('Version du jour : jamais le même ordre','Today’s version: never the same order')};
+    if(x.hippo){const c=HIP.find(c=>'hip-'+c.id===x.id);return c?{...x,objs:hipStepsVar(c,0)}:x}
+    if(x.tour){let o=x.objs.slice();const st=entre(0,o.length-1);o=[...o.slice(st),...o.slice(0,st)];if(Math.random()<.5)o.reverse();return{...x,objs:o,s:x.s+' · '+L('départ au hasard','random start')}}
+    return x})};
+// ---------- formats d'étape ----------
+const TRANS=[n=>L(`Direction ${n} !`,`Off to ${n}!`),n=>L(`On file vers ${n}.`,`Heading to ${n}.`),n=>L(`Petit saut jusqu’à ${n}.`,`A little hop to ${n}.`),n=>L(`Accroche-toi, on part à ${n} !`,`Hold tight, we’re off to ${n}!`),n=>L(`Et maintenant… ${n} !`,`And now… ${n}!`),n=>L(`Suis-moi jusqu’à ${n}.`,`Follow me to ${n}.`),n=>L(`Hop, nous voilà à ${n}.`,`Here we are at ${n}.`)];
+const FINS=[L('Visite terminée ! Bravo 🎉','Tour complete! Well done 🎉'),L('Et voilà, tu connais Mayotte un peu mieux 🌼','There you go, you know Mayotte a bit better 🌼'),L('Fin du voyage ! Reviens, je te montrerai autre chose 🐚','End of the trip! Come back, I’ll show you something else 🐚')];
+const phrases=t=>(t||'').match(/[^.!?]+[.!?]+(\s|$)|[^.!?]+$/g)?.map(x=>x.trim()).filter(Boolean)||[];
+const nomCommune=o=>{let c=null;try{c=(o.c&&comById[o.c])||(!o.hippo&&communeOf(o))}catch(e){}return c?c.nom:null};
+function quizCommune(o){const c=nomCommune(o);if(!c)return null;const autres=melange(Object.values(comById).map(x=>x.nom).filter(n=>n!==c)).slice(0,2);
+  return{q:L(`Dans quelle commune se trouve ${o.n} ?`,`Which commune is ${o.n} in?`),ops:melange([c,...autres]),ok:c}}
+function quizChiffre(txt){const ph=melange(phrases(txt));
+  for(const p of ph){const m=p.match(/(\d{1,3}(?:[  ]\d{3})+|\d+(?:,\d+)?)(?![\d,])(\s?(?:km²|km|kilos|kilo|kg|millions|million|mètres|hectares|ha|tonnes|ans|heures|habitants|passagers|%|m)(?![a-zA-Zà-ÿ²]))?/);if(!m)continue;
+    if(/^\s*(janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre|er\b)/i.test(p.slice(m.index+m[0].length)))continue;
+    const raw=m[1],unit=m[2]||'';const v=parseFloat(raw.replace(/[  ]/g,'').replace(',','.'));if(!isFinite(v)||v<2)continue;
+    const an=!unit&&v>=1000&&v<=2100&&Number.isInteger(v);let ds;
+    if(an){const a0=new Date().getFullYear(),d1=entre(12,60);let hi=v+entre(8,45);if(hi>a0)hi=v-d1-entre(6,25);ds=[v-d1,hi]}else{ds=[v*hasard([.5,.25,.4]),v*hasard([2,3,1.6])]}
+    const fmt=x=>{if(an)return String(Math.round(x));const r=x>=100?Math.round(x/10)*10:x>=10?Math.round(x):Math.round(x*10)/10;return String(r).replace('.',',')};
+    const ok=raw.trim()+unit;const ops=melange([ok,...ds.map(x=>fmt(x)+unit)]);if(new Set(ops).size<3)continue;
+    return{q:p.replace(m[0],' … '+(unit?'':'')).replace(/\s+/g,' '),ops,ok,lead:L('Complète :','Fill in:')}}
+  return null}
+function choisirFormat(o,prev){if(o.force)return o.force;const f=['recit','recit','savais'];
+  if(!o.hippo&&!o.circ&&nomCommune(o))f.push('quiz','devine');
+  if(o.hippo&&/\d/.test(o.x||''))f.push('quiz');
+  if(!o.hippo&&o.xy)f.push('devine');
+  const opts=f.filter(x=>x!==prev);return hasard(opts.length?opts:f)}
+function vueEtape(o,fmt){const txt=guideText(o);const ph=phrases(txt);
+  if(fmt==='savais'&&ph.length>1){const i=Math.max(0,ph.findIndex(p=>/\d/.test(p)));const a=ph[i>=0?i:entre(0,ph.length-1)];const rest=ph.filter(p=>p!==a);return{k:L('LE SAVAIS-TU ?','DID YOU KNOW?'),h:o.n,p:a+(rest.length?' '+rest.join(' '):''),parle:a+' '+rest.join(' ')}}
+  if(fmt==='quiz'){const q=o.hippo?quizChiffre(txt):quizCommune(o);if(q)return{k:L('PETIT DÉFI','QUICK CHALLENGE'),h:o.n,p:txt,q}}
+  if(fmt==='devine'&&!o.hippo){const c=nomCommune(o);return{k:L('DEVINE OÙ ON EST','GUESS WHERE WE ARE'),h:'? ? ?',p:txt,devine:L(`Un indice : ${kindName(o)?kindName(o).toLowerCase()+', ':''}${c?'commune de '+c:'regarde la carte'}…`,`A clue: ${c?'commune of '+c:'look at the map'}…`)}}
+  return{k:L('L’HISTOIRE','THE STORY'),h:o.n,p:txt}}
+function gdGo(i){if(!GD)return;const n=GD.g.objs.length;if(i<0)i=0;if(i>=n){stopGuide();toast(hasard(FINS));return}
+  GD.i=i;clearTimeout(GD.timer);clearTimeout(GD.t2);v2stop();hidePeek(true);const o=GD.g.objs[i];marqueVu(o);
+  const fmt=choisirFormat(o,GD.prevFmt);GD.prevFmt=fmt;const V=vueEtape(o,fmt);
+  const gk=document.getElementById('gdK'),gh=document.getElementById('gdH'),gp=document.getElementById('gdP'),gq=document.getElementById('gdQ');
+  gk.textContent=`${V.k} · ${(o.hk||GD.g.t).toUpperCase()} · ${i+1}/${n}`;gh.textContent=V.h;gq.innerHTML='';gq.hidden=true;gp.scrollTop=0;
+  const ob=document.getElementById('gdOpen');if(ob)ob.hidden=!!(o.hippo&&!o.o);
+  if(o.xy){const w=o.hw||entre(200,300);const hU=w*box.clientHeight/box.clientWidth;flyTo(o.xy[0],o.xy[1]+hU*(v2Mobile()?.18:0),w,900)}else hippoWide();
+  if(o.v2&&!showKinds.has(o.kind)){showKinds.add(o.kind);layout()}
+  const bar=document.getElementById('gdB');bar.style.transition='none';bar.style.width='0';
+  const gd=document.getElementById('guide');
+  const dire=(t,fin)=>{if(GD.voice&&GD.playing){gd.classList.add('talk');v2speak(t,()=>{gd.classList.remove('talk');fin()})}else fin()};
+  const finEtape=(texte)=>{if(!GD||GD.i!==i)return;const next=()=>{GD.timer=setTimeout(()=>gdGo(GD.i+1),900)};
+    if(!GD.playing)return;
+    if(GD.voice){dire(texte,()=>{if(GD&&GD.playing&&GD.i===i){bar.style.width='100%';next()}});requestAnimationFrame(()=>{bar.style.transition='width 20s linear';bar.style.width='90%'})}
+    else{const du=Math.min(30000,Math.max(GD.dur,texte.length*60));requestAnimationFrame(()=>{bar.style.transition=`width ${du}ms linear`;bar.style.width='100%'});GD.timer=setTimeout(()=>gdGo(GD.i+1),du)}};
+  const intro=o.hippo?'':hasard(TRANS)(o.n)+' ';
+  if(V.q){// petit défi : on attend la réponse (ou 15 s), puis on raconte
+    gp.textContent=V.q.lead?V.q.lead:'';gq.hidden=false;
+    gq.innerHTML=`<p class="qq">${esc(V.q.q)}</p><div class="qo">${V.q.ops.map(x=>`<button type="button" class="chip">${esc(x)}</button>`).join('')}</div>`;
+    let fait=false;const repond=(btn)=>{if(fait||!GD||GD.i!==i)return;fait=true;clearTimeout(GD.t2);
+      {const qq=gq.querySelector('.qq');if(qq)qq.remove()}gq.querySelectorAll('button').forEach(b=>{b.disabled=true;if(b.textContent===V.q.ok)b.classList.add('ok');else if(b===btn)b.classList.add('ko')});
+      const bravo=btn?(btn.textContent===V.q.ok?hasard([L('Bravo !','Well done!'),L('Exactement !','Exactly!'),L('Trop fort !','Brilliant!')]):L(`Presque ! C’était ${V.q.ok}.`,`Almost! It was ${V.q.ok}.`)):L(`La réponse : ${V.q.ok}.`,`The answer: ${V.q.ok}.`);
+      gp.textContent=bravo+' '+V.p;finEtape(bravo+' '+V.p)};
+    gq.querySelectorAll('button').forEach(b=>b.onclick=()=>repond(b));
+    if(GD.voice&&GD.playing)dire(intro+V.q.q,()=>{});GD.t2=setTimeout(()=>repond(null),15000);return}
+  if(V.devine){gp.textContent=V.devine;if(GD.voice&&GD.playing)v2speak(L('Devine où on est !','Guess where we are!'));
+    GD.t2=setTimeout(()=>{if(!GD||GD.i!==i)return;gh.textContent=o.n;gp.textContent=V.p;finEtape(L(`C’est ${o.n} ! `,`It’s ${o.n}! `)+V.p)},4500);return}
+  gp.textContent=V.p;finEtape(intro+(o.hippo?o.n+'. ':'')+(V.parle||V.p))}
+// on garde la même version entre la fenêtre et le lancement du guide
+let GSET=null;
+const HIP_SALUTS=[L('Salut, moi c’est l’hippocampe du lagon ! Chaque fois que tu reviens, je te prépare une visite différente. On part où aujourd’hui ?','Hi, I’m the lagoon seahorse! Every time you come back, I prepare a different tour. Where shall we go today?'),
+  L('Karibu ! Aujourd’hui j’ai trois idées de balade rien que pour toi. Tu choisis, ou tu tentes Mayotte de A à Z ?','Karibu! Today I have three tour ideas just for you. Pick one, or try Mayotte from A to Z?'),
+  L('Te revoilà ! Je ne te montre jamais deux fois la même chose : plages, villages, ylang-ylang, barges… Laisse-toi guider.','You’re back! I never show you the same thing twice: beaches, villages, ylang-ylang, ferries… Let me guide you.'),
+  L('Psst… je connais des coins de Mayotte que tu n’as pas encore vus. Prêt pour une petite aventure ?','Psst… I know corners of Mayotte you haven’t seen yet. Ready for a little adventure?')];
+
 // Fenêtre de l'hippocampe
-function openHippo(){const gs=hippoGuides();const A=gs.find(g=>g.id==='hip-az');const ch=gs.filter(g=>g.hippo&&g.id!=='hip-az');const to=gs.filter(g=>g.tour);const ot=guides();
+function openHippo(){const pris=new Set();const VIS=[0,1,2].map(k=>visiteAuHasard(k,pris)).filter(Boolean);const gs=hippoGuides();GSET=[...VIS,...gs,...guides()];const A=gs.find(g=>g.id==='hip-az');const ch=gs.filter(g=>g.hippo&&g.id!=='hip-az');const to=gs.filter(g=>g.tour);const ot=guides();
   const nst=['ylang','choungui','benara','montagnes','dziani','barges'].map(id=>STORYSET.findIndex(s=>s.id===id)).filter(i=>i>=0);
   const m=document.createElement('div');m.className='v2modal';m.id='gpick';
   m.innerHTML=`<div class="box hipbox" role="dialog" aria-modal="true" aria-labelledby="gpT">
    <div class="hip-hd"><span class="hip-av" aria-hidden="true">${hipImg('guide')}</span><div><h2 id="gpT">${L('L’hippocampe guide','The seahorse guide')}</h2>
-    <p class="hip-say">${L('Salut, moi c’est l’hippocampe du lagon ! Je te fais visiter Mayotte de A à Z : sa naissance, son histoire, ses montagnes, l’ylang-ylang, ses barges, ses villages. On commence par où ?','Hi, I’m the lagoon seahorse! I’ll show you Mayotte from A to Z: its birth, its history, its mountains, ylang-ylang, its ferries, its villages. Where shall we start?')}</p></div>
+    <p class="hip-say">${esc(hasard(HIP_SALUTS)).replace(/ ([?!:;])/g,"&nbsp;$1")}</p></div>
     <button class="x" type="button" aria-label="${L('Fermer','Close')}">×</button></div>
    ${LANG==='en'?`<p class="note">This guide is narrated in French for now.</p>`:''}
-   ${A?`<button class="hip-az" type="button" data-g="hip-az">${hipImg('lagon','az-img')}<b>▶ ${esc(A.t)}</b><small>${HIP.length} ${L('chapitres','chapters')} · ${A.objs.length} ${L('étapes','stops')} · ${L('voix et carte animée','voice and moving map')}</small></button>`:''}
+   <h3>${L('Tes visites du moment','Your tours of the moment')} <button class="chip relance" type="button" id="hipRe">🎲 ${L('Autres idées','Other ideas')}</button></h3><div class="gpick hip-vis">${VIS.map(g=>`<button type="button" data-g="${g.id}"><span class="ico" aria-hidden="true">${g.ico}</span><b>${esc(g.t)}</b><small>${esc(g.s)} · ${g.objs.length} ${L('étapes','stops')}</small></button>`).join('')}</div>
+   ${A?`<button class="hip-az" type="button" data-g="hip-az">${hipImg('lagon','az-img')}<b>▶ ${esc(A.t)}</b><small>${L('Version du jour','Today’s version')} · ${HIP.length} ${L('chapitres','chapters')} · ${A.objs.length} ${L('étapes','stops')}</small></button>`:''}
    <h3>${L('Les chapitres','Chapters')}</h3><div class="gpick hip-ch">${ch.map(g=>`<button type="button" data-g="${g.id}"><span class="ico" aria-hidden="true">${g.ico||'•'}</span><b>${esc(g.t)}</b><small>${g.objs.length-1} ${L('étapes','stops')}</small></button>`).join('')}</div>
    ${nst.length?`<h3>${L('Ses stories','Seahorse stories')}</h3><div class="hip-st">${nst.map(i=>`<button class="chip" type="button" data-st="${i}" style="--c:${STORYSET[i].c}">${esc(STORYSET[i].ini)} ${esc(STORYSET[i].t)}</button>`).join('')}</div>`:''}
    <h3>${L('Le tour de l’île','Around the island')}</h3><div class="gpick">${to.map(g=>`<button type="button" data-g="${g.id}"><b>${esc(g.t)}</b><small>${esc(g.s)} · ${g.objs.length} ${L('étapes','stops')}</small></button>`).join('')}</div>
@@ -3919,14 +4044,15 @@ function openHippo(){const gs=hippoGuides();const A=gs.find(g=>g.id==='hip-az');
   document.body.appendChild(m);const close=()=>m.remove();m.querySelector('.x').onclick=close;m.addEventListener('click',e=>{if(e.target===m)close()});m.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
   m.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{close();startGuide(b.dataset.g)});
   m.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{close();openStory(+b.dataset.st)});
+  const re=m.querySelector('#hipRe');if(re)re.onclick=()=>{close();openHippo()};
   const f=m.querySelector('.hip-az')||m.querySelector('[data-g]');if(f)f.focus({preventScroll:true})}
 // Le bouton animé (en bas à droite de la carte) et sa bulle qui parle de temps en temps
 document.body.insertAdjacentHTML('beforeend',`<button class="hippo-fab" id="fabGuide" type="button"><span class="hf-bub" id="hfBub" aria-hidden="true"></span><span class="hf-disc">${hipImg('badge')}</span></button>`);
 document.getElementById('fabGuide').onclick=()=>{const b=document.getElementById('hfBub');if(b)b.classList.remove('show');openHippo()};
 const HIP_BULLES=[['Je te guide ?','Shall I guide you?'],['Tu sens l’ylang ?','Smell the ylang?'],['Une histoire ?','A story?'],['Mayotte de A à Z !','Mayotte from A to Z!'],['On prend la barge ?','Take the ferry?'],['Au Choungui ?','Up Mount Choungui?']];
-let hipB=0;function hippoLabels(){const f=document.getElementById('fabGuide');if(!f)return;f.setAttribute('aria-label',L('Ouvrir le guide de l’hippocampe : visites et histoires de Mayotte','Open the seahorse guide: tours and stories of Mayotte'));const b=document.getElementById('hfBub');if(b)b.textContent=L(...HIP_BULLES[hipB%HIP_BULLES.length])}
+let hipB=Math.floor(Math.random()*HIP_BULLES.length);function hippoLabels(){const f=document.getElementById('fabGuide');if(!f)return;f.setAttribute('aria-label',L('Ouvrir le guide de l’hippocampe : visites et histoires de Mayotte','Open the seahorse guide: tours and stories of Mayotte'));const b=document.getElementById('hfBub');if(b)b.textContent=L(...HIP_BULLES[hipB%HIP_BULLES.length])}
 hippoLabels();
-{const ld=document.getElementById('loader');if(ld&&LANG==='en'){const b=ld.querySelector('.hi-bulle');if(b)b.innerHTML='Hello! 👋<small>Welcome to Mayotte</small>'}
+{const ld=document.getElementById('loader');if(ld){const b=ld.querySelector('.hi-bulle');const H=LANG==='en'?[['Hello! 👋','Welcome to Mayotte'],['Karibu! 🌺','Ready to explore?'],['Hi there! 🌼','Shall we tour the island?']]:[['Coucou ! 👋','Bienvenue à Mayotte'],['Karibu ! 🌺','Bienvenue sur l’île aux parfums'],['Salut toi ! 🌼','On visite ensemble ?'],['Coucou ! 🐚','Prêt à explorer Mayotte ?'],['Bienvenue ! 👋','Je te fais visiter l’île ?']];const x=H[Math.floor(Math.random()*H.length)];if(b)b.innerHTML=esc(x[0])+'<small>'+esc(x[1])+'</small>'}
   const f=document.getElementById('fabGuide');if(ld&&f&&getComputedStyle(ld).display!=='none'){f.classList.add('attend');const go=()=>f.classList.remove('attend');ld.addEventListener('animationend',e=>{if(/loaderOut/.test(e.animationName))go()});ld.addEventListener('click',()=>setTimeout(go,250));setTimeout(go,5600)}}
 {const parle=()=>{const b=document.getElementById('hfBub');if(!b||GD||!document.body.classList.contains('fs'))return;hipB++;hippoLabels();b.classList.add('show');setTimeout(()=>b.classList.remove('show'),5200)};
   setTimeout(()=>{const b=document.getElementById('hfBub');if(b){hippoLabels();b.classList.add('show');setTimeout(()=>b.classList.remove('show'),6000)}},5200);
