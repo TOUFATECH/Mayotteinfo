@@ -1,0 +1,21 @@
+# Traduction automatique FR → EN des contenus de la carte (Argos Translate, hors ligne). Se lance quand i18n/fr.json change.
+name: Traduction anglaise
+on:
+  push:
+    paths: ['i18n/fr.json','i18n/traduire.py','.github/workflows/traduction.yml']
+permissions:
+  contents: write
+jobs:
+  traduire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: pip install -q argostranslate
+      - run: python i18n/traduire.py
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
+          git add i18n/en.json && (git diff --cached --quiet && echo "rien de nouveau" || (git commit -m "Traduction anglaise (Argos)" && git push))
