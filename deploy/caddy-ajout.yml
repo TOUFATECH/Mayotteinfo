@@ -1,5 +1,6 @@
-# Ajoute le bloc mayotte.toufatech.com au Caddyfile du VPS (sauvegarde avant, validation, restauration si erreur),
-# puis recharge le Caddy de toufatech SANS coupure (caddy reload) et vérifie le certificat HTTPS.
+# Ajoute le bloc mayotte.toufatech.com au Caddy de toufatech, à partir de la configuration EN SERVICE
+# (lue dans le conteneur), validée avant, rechargée sans coupure ; le fichier du disque est resynchronisé.
+# Sauvegardes : /opt/toufatech/app/deploy/Caddyfile.live-avant-mayotte et Caddyfile.disque-avant-mayotte
 services:
   edit:
     image: docker:cli
@@ -12,13 +13,13 @@ services:
       - -c
       - |
         set -e
-        F=/deploy/Caddyfile
-        cp "$$F" /deploy/Caddyfile.avant-mayotte
-        if grep -q '^mayotte.toufatech.com' "$$F"; then
-          echo "BLOC DEJA PRESENT : remplacement"
-          awk '/^# Carte interactive/{skip=1} /^mayotte.toufatech.com/{skip=1;inb=1} skip&&!inb&&!/^#/{skip=0} skip&&inb&&/^}$/{skip=0;inb=0;next} !skip' /deploy/Caddyfile.avant-mayotte > "$$F"
-        fi
-        cat >> "$$F" <<'BLOC'
+        C=toufatech-caddy-1
+        # Source de vérité : le Caddyfile VU PAR LE CONTENEUR (le fichier du disque peut être en retard).
+        docker exec $$C cat /etc/caddy/Caddyfile > /tmp/live
+        cp /tmp/live /deploy/Caddyfile.live-avant-mayotte
+        # On retire un éventuel ancien bloc mayotte, puis on ajoute le nouveau.
+        awk '/^# Carte interactive Mayotte/{skip=1} /^# \/sb\/\.\.\. : seules/{skip=1} /^mayotte.toufatech.com/{skip=1;inb=1} skip&&!inb&&!/^#/{skip=0} skip&&inb&&/^}$$/{skip=0;inb=0;next} !skip' /tmp/live > /tmp/new
+        cat >> /tmp/new <<'BLOC'
 
         # Carte interactive Mayotte Toufatech (projet Docker mayotte). Site public, indexable.
         # /sb/... : seules les routes utiles de Supabase (fonctions mayotte_*, connexion, dépôt de photos) ; /_blob/... : photos publiées.
@@ -59,17 +60,24 @@ services:
         }
 
         BLOC
-        echo "BLOC AJOUTE"
-        if docker run --rm -v /opt/toufatech/app/deploy/Caddyfile:/etc/caddy/Caddyfile:ro caddy:2 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile > /tmp/v 2>&1; then
-          echo "VALIDE"
+        echo "AVANT : $$(wc -l < /tmp/live) lignes  APRES : $$(wc -l < /tmp/new) lignes"
+        echo "DOMAINES : $$(grep -oE '^[a-z0-9.-]+\.[a-z]+ \{' /tmp/new | tr -d '{' | tr '\n' ' ')"
+        # Validation avec le Caddy en service (même version, mêmes modules).
+        docker exec -i $$C sh -c 'cat > /tmp/Caddyfile.new' < /tmp/new
+        if docker exec $$C caddy validate --config /tmp/Caddyfile.new --adapter caddyfile > /tmp/v 2>&1; then echo "VALIDE"; else tail -3 /tmp/v; echo "INVALIDE : rien n a ete change"; exit 1; fi
+        # Écriture dans le fichier du conteneur (persistant) puis rechargement sans coupure.
+        if docker exec -i $$C sh -c 'cat > /etc/caddy/Caddyfile' < /tmp/new; then
+          docker exec $$C caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile 2>&1 | tail -1 | cut -c1-200
         else
-          tail -3 /tmp/v
-          echo "INVALIDE : restauration du Caddyfile d origine"
-          cat /deploy/Caddyfile.avant-mayotte > "$$F"
-          exit 1
+          echo "FICHIER DU CONTENEUR EN LECTURE SEULE : rechargement depuis la copie"
+          docker exec $$C caddy reload --config /tmp/Caddyfile.new --adapter caddyfile 2>&1 | tail -1 | cut -c1-200
         fi
-        docker exec toufatech-caddy-1 caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile && echo "RECHARGE SANS COUPURE"
-        sleep 30
-        docker logs --since 90s toufatech-caddy-1 2>&1 | grep -iE 'mayotte|error' | tail -10 | cut -c1-300
-        docker exec toufatech-caddy-1 wget -qO- --server-response https://mayotte.toufatech.com/ 2>&1 | head -1 || true
-        echo "TERMINE"
+        echo "RECHARGE SANS COUPURE"
+        # Le fichier du disque reçoit la même version, pour qu'un redémarrage de Caddy ne perde aucun site.
+        cp /deploy/Caddyfile /deploy/Caddyfile.disque-avant-mayotte
+        cat /tmp/new > /deploy/Caddyfile
+        echo "DISQUE SYNCHRONISE"
+        sleep 40
+        docker logs --since 2m $$C 2>&1 | grep -i 'mayotte' | grep -iE 'certificate|error' | tail -4 | cut -c1-250
+        echo "HTTPS : $$(docker exec $$C wget -qO /dev/null -S https://mayotte.toufatech.com/ 2>&1 | head -1)"
+        echo TERMINE
