@@ -1,0 +1,26 @@
+{
+ "name": "Mayotte Toufatech",
+ "short_name": "Mayotte",
+ "description": "Carte interactive de Mayotte : villages, plages, mosquées, histoire et culture.",
+ "lang": "fr",
+ "start_url": "/",
+ "scope": "/",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#0e2630",
+ "theme_color": "#0e2630",
+ "icons": [
+  {
+   "src": "/assets/icone-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "/assets/icone-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}

@@ -1,0 +1,27 @@
+# Applique les scripts SQL de la carte (deploy/sql/*.sql) au Supabase du VPS (conteneur supabase-db).
+# Les scripts sont idempotents : on peut relancer ce projet sans risque.
+services:
+  sql:
+    image: docker:cli
+    restart: "no"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    command:
+      - sh
+      - -c
+      - |
+        set -e
+        apk add -q --no-cache git >/dev/null
+        rm -rf /src && git clone -q --depth 1 https://github.com/TOUFATECH/mayotteinfo /src
+        for f in /src/deploy/sql/*.sql; do
+          echo "SQL $$f"
+          if ! docker exec -i supabase-db psql -U postgres -d postgres -v ON_ERROR_STOP=1 -X -q < "$$f" > /tmp/out 2>&1; then
+            tail -5 /tmp/out
+            echo "ECHEC en postgres : nouvel essai en supabase_admin"
+            docker exec -i supabase-db psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -X -q < "$$f" 2>&1 | tail -5
+          else
+            tail -3 /tmp/out
+          fi
+        done
+        echo "ADMINS :"; docker exec supabase-db psql -U postgres -d postgres -X -At -c "select count(*) from public.mayotte_admins" 2>&1 | tail -1
+        echo "TERMINE"

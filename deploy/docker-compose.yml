@@ -1,0 +1,44 @@
+# Carte interactive de Mayotte : https://mayotte.toufatech.com
+# - Code : dépôt GitHub public TOUFATECH/mayotte (branche main), cloné au démarrage
+#   puis mis à jour toutes les 5 minutes (git pull) : un push sur main est en ligne sous 5 min.
+# - Seuls index.html, robots.txt et assets/ (s'il existe) sont servis (jamais le README ni deploy/).
+# - HTTPS et en-têtes de sécurité : Caddy du projet toufatech (bloc mayotte.toufatech.com), via le réseau toufatech_web.
+name: mayotte
+services:
+  web:
+    image: caddy:2-alpine
+    container_name: mayotte-web
+    restart: unless-stopped
+    command:
+      - sh
+      - -c
+      - |
+        set -e
+        apk add --no-cache git >/dev/null
+        rm -rf /src && git clone -q --depth 1 https://github.com/TOUFATECH/mayotteinfo /src
+        publier() {
+          rm -rf /srv/nouveau && mkdir -p /srv/nouveau
+          cp /src/index.html /srv/nouveau/
+          [ -f /src/robots.txt ] && cp /src/robots.txt /srv/nouveau/ || true
+          [ -d /src/assets ] && cp -r /src/assets /srv/nouveau/ || true
+          rm -rf /srv/site && mv /srv/nouveau /srv/site
+          echo "Carte de Mayotte publiée : $$(git -C /src log -1 --format='%h %s')"
+        }
+        publier
+        ( while sleep 300; do
+            avant=$$(git -C /src rev-parse HEAD)
+            git -C /src pull -q --ff-only || continue
+            [ "$$(git -C /src rev-parse HEAD)" != "$$avant" ] && publier
+          done ) &
+        exec caddy file-server --root /srv/site --listen :8080
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    networks: [caddy]
+networks:
+  caddy:
+    external: true
+    name: toufatech_web
