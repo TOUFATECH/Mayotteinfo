@@ -28,6 +28,16 @@ THEMES = {
   'montagnes': ['Mont Choungui', 'Mont Bénara', 'Mayotte mountain'],
   'dziani': ['Lac Dziani'],
 }
+# Mots qui doivent apparaître dans le titre ou la description de la photo pour qu'elle soit gardée dans un thème
+MOTS = {
+  'volcan': r'volcan|volcano|fani|bathym|s[ée]ism|earthquake|seismic', 'ylang': r'ylang', 'barges': r'barge|ferry|ferries|\bbac\b|amphidrome',
+  'laka': r'pirogue|laka|kwassa|canoe|outrigger', 'chatouilleuses': r'chatouill|z[ée]na', 'traditions': r'msindzano|debaa|danse|dance|mariage|wedding|manzaraka|chigoma|tradition|shigoma',
+  'islam': r'mosqu', 'choungui': r'choungui', 'benara': r'b[ée]nara', 'andriantsoly': r'andriantsoly', 'tsingoni': r'tsingoni',
+  'plages': r'plage|beach', 'nature': r'lagon|lagoon|reef|r[ée]cif|forest|for[êe]t|mangrove|nature|turtle|tortue', 'sultans': r'sultan|tsingoni|andriantsoly',
+  'montagnes': r'\bmont\b|mountain|choungui|b[ée]nara|mtsapere|combani', 'dziani': r'dziani'}
+def norm(t):
+  import unicodedata
+  return ''.join(c for c in unicodedata.normalize('NFD', (t or '').lower()) if unicodedata.category(c) != 'Mn')
 def api(**p):
   p.update(format='json', formatversion='2')
   for essai in range(4):
@@ -57,11 +67,17 @@ def infos(titres):
 lieux = json.load(open('galerie/lieux.json'))
 res, vus = {'lieux': {}, 'themes': {}}, set()
 for x in lieux:
-  if not x.get('xy') or x['t'] not in RAYON: continue
-  lon = x['xy'][0] / (CS * K) + LON0; lat = LAT0 - x['xy'][1] / K
-  d = api(action='query', list='geosearch', gscoord=f'{lat:.6f}|{lon:.6f}', gsradius=RAYON[x['t']], gsnamespace=6, gslimit=30)
-  titres = [g['title'] for g in (d.get('query') or {}).get('geosearch', [])]
+  titres = []
+  if x.get('xy') and x['t'] in RAYON:
+    lon = x['xy'][0] / (CS * K) + LON0; lat = LAT0 - x['xy'][1] / K
+    d = api(action='query', list='geosearch', gscoord=f'{lat:.6f}|{lon:.6f}', gsradius=RAYON[x['t']], gsnamespace=6, gslimit=30)
+    titres = [g['title'] for g in (d.get('query') or {}).get('geosearch', [])]
   photos = [p for p in infos(titres) if p['f'] not in vus][:MAXI]
+  if len(photos) < 2 and len(x['n']) >= 4:
+    nom = norm(re.sub(r'^(plage|mosqu[ée]e|lac|[îi]lot|pointe|passe) (de |du |d[’\'])?', '', x['n'], flags=re.I))
+    d = api(action='query', list='search', srsearch=f'"{x["n"]}" Mayotte filetype:bitmap', srnamespace=6, srlimit=10)
+    t2 = [r['title'] for r in (d.get('query') or {}).get('search', []) if r['title'] not in titres]
+    photos += [p for p in infos(t2) if p['f'] not in vus and nom and nom in norm(p['f'] + ' ' + p['d'])][:MAXI - len(photos)]
   if photos:
     res['lieux'][x['slug']] = photos
     if x['t'] in ('mosquee', 'culture'): vus.update(p['f'] for p in photos)  # évite la même photo sur deux monuments voisins
@@ -71,7 +87,8 @@ for th, qs in THEMES.items():
   for q in qs:
     d = api(action='query', list='search', srsearch=q + ' filetype:bitmap', srnamespace=6, srlimit=12)
     titres += [s['title'] for s in (d.get('query') or {}).get('search', []) if s['title'] not in titres]
-  photos = infos(titres)[:8]
+  mot = re.compile(MOTS.get(th, th), re.I)
+  photos = [p for p in infos(titres) if mot.search(p['f'] + ' ' + p['d'])][:8]
   if photos: res['themes'][th] = photos
 json.dump(res, open('galerie/galerie.json', 'w'), ensure_ascii=False, separators=(',', ':'))
 print('lieux avec photos :', len(res['lieux']), '/', len(lieux), '· thèmes :', {k: len(v) for k, v in res['themes'].items()},
