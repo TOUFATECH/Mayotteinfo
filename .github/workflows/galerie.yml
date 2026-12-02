@@ -1,0 +1,20 @@
+# Récupère les photos libres de Wikimedia Commons pour chaque lieu (lancement manuel ou à la modification du script).
+name: Galerie de photos libres
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['outils/galerie.py', 'galerie/lieux.json']
+permissions:
+  contents: write
+jobs:
+  galerie:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 outils/galerie.py
+      - name: Enregistre galerie.json s'il a changé
+        run: |
+          git config user.name "galerie-bot"; git config user.email "galerie-bot@users.noreply.github.com"
+          git add galerie/galerie.json
+          git diff --cached --quiet || (git commit -m "Galerie : photos libres de Wikimedia Commons" && git pull --rebase -q && git push)
