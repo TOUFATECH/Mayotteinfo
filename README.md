@@ -14,6 +14,7 @@ ne sont publiées qu'après validation par l'administrateur.
 | `index.html` | Le site complet (HTML, CSS, JavaScript et données dans un seul fichier) |
 | `robots.txt` | Autorise l'indexation par les moteurs de recherche |
 | `assets/hippo/` | La mascotte (hippocampe mahorais) : coucou de l'accueil, bouton du guide, illustrations. Originaux en 1024 px dans `sources/hippocampe/` (non publiés) |
+| `i18n/` | Version anglaise : `fr.json` (textes à traduire), `en.json` (traductions). Une action GitHub traduit automatiquement (Argos) chaque nouveau texte |
 | `deploy/docker-compose.yml` | Projet Docker « mayotte » sur le VPS : clone ce dépôt et le sert, mise à jour toutes les 5 min |
 | `assets/` | Icônes et manifeste (le site s'installe sur l'écran d'accueil du téléphone, en plein écran) |
 | `deploy/sql/001_mayotte.sql` | Fonctions et stockage Supabase des contributions (à rejouer sans risque) |
