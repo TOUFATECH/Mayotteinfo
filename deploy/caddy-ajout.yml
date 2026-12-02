@@ -17,20 +17,20 @@ services:
         cat > /tmp/mayotte.caddy <<'BLOC'
 
         # Carte interactive Mayotte Toufatech (projet Docker mayotte). Site public, indexable.
-        # /sb/... : seules les routes utiles de Supabase (fonctions mayotte_*, connexion, dépôt de photos) ; /_blob/... : photos publiées.
+        # /sb/... : seules les routes utiles de Supabase (fonctions mayotte_*, connexion, dépôt de photos et de pièces jointes privées) ; /_blob/... : photos publiées.
         mayotte.toufatech.com {
           encode zstd gzip
           header {
             X-Content-Type-Options nosniff
             X-Frame-Options DENY
             Referrer-Policy strict-origin-when-cross-origin
-            Permissions-Policy "camera=(), microphone=(), geolocation=()"
+            Permissions-Policy "camera=(), microphone=(self), geolocation=()"
             Strict-Transport-Security "max-age=63072000; includeSubDomains"
-            Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+            Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
             -Server
           }
           handle /sb/* {
-            @ok path /sb/rest/v1/rpc/mayotte_* /sb/auth/v1/token /sb/auth/v1/signup /sb/auth/v1/logout /sb/auth/v1/recover /sb/storage/v1/object/mayotte/*
+            @ok path /sb/rest/v1/rpc/mayotte_* /sb/auth/v1/token /sb/auth/v1/signup /sb/auth/v1/logout /sb/auth/v1/recover /sb/storage/v1/object/mayotte/* /sb/storage/v1/object/mayotte-pieces/* /sb/storage/v1/object/authenticated/mayotte-pieces/*
             handle @ok {
               uri strip_prefix /sb
               reverse_proxy supabase-envoy:8000 {
