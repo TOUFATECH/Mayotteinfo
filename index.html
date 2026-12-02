@@ -970,6 +970,16 @@ body:not(.mt-admin) p.note:has(> a[target="_blank"]){display:none!important}
 body:not(.mt-admin) .fiab{display:none!important}
 body.mt-admin .srcs h3::after{content:" · visible admin seulement";font-size:11px;font-weight:600;color:var(--accent);letter-spacing:0;text-transform:none}
 
+/* volcan Fani Maoré : point rouge qui pulse */
+.volc{cursor:pointer}
+.vo-coeur{fill:#e53935;stroke:#fff}
+.vo-halo{fill:#e53935;fill-opacity:.3;transform-box:fill-box;transform-origin:center;animation:voPulse 1.8s ease-out infinite}
+@keyframes voPulse{0%{transform:scale(.6);fill-opacity:.55}100%{transform:scale(2.2);fill-opacity:0}}
+.vo-lab,.vo-rt{font-family:var(--body);font-weight:800;fill:#ffd7d2;paint-order:stroke;stroke:#5a0d0d;stroke-linejoin:round}
+.vo-rt{text-anchor:end}
+.vo-fl{fill:#e53935;stroke:#fff;stroke-width:.6}
+@media (prefers-reduced-motion:reduce){.vo-halo{animation:none}}
+
 </style>
 <meta name="description" content="Mayotte Toufatech : carte interactive de Mayotte. Villages, plages, îlots, mosquées, personnages historiques, histoire, culture, cuisine et quiz, en français et en anglais.">
 <meta property="og:title" content="Mayotte Toufatech · carte interactive de Mayotte">
@@ -4212,6 +4222,42 @@ const HIP_SALUTS=[L('Salut, moi c’est Nyora, l’hippocampe du lagon ! Chaque 
   L('Karibu ! C’est Nyora. Aujourd’hui j’ai trois idées de balade rien que pour toi. Tu choisis, ou tu tentes Mayotte de A à Z ?','Karibu! Today I have three tour ideas just for you. Pick one, or try Mayotte from A to Z?'),
   L('Te revoilà ! C’est moi, Nyora. Je ne te montre jamais deux fois la même chose : plages, villages, ylang-ylang, barges… Laisse-toi guider.','You’re back! I never show you the same thing twice: beaches, villages, ylang-ylang, ferries… Let me guide you.'),
   L('Psst… je connais des coins de Mayotte que tu n’as pas encore vus. Prêt pour une petite aventure ?','Psst… I know corners of Mayotte you haven’t seen yet. Ready for a little adventure?')];
+
+/* =====================================================================
+   LE VOLCAN FANI MAORÉ : point rouge à sa vraie position (≈ 50 km à l'est, coordonnées REVOSIMA/IPGP)
+   + un repère au bord de la carte qui pointe vers lui. Un clic ouvre sa story.
+   ===================================================================== */
+{const NS='http://www.w3.org/2000/svg';const VX=2067.7,VY=857.6;          // projection de 12,9109° S – 45,7119° E
+  const mk=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e};
+  const g=mk('g',{class:'volc','aria-label':L('Volcan sous-marin Fani Maoré','Fani Maoré submarine volcano')});
+  const halo=mk('circle',{cx:VX,cy:VY,class:'vo-halo'}),coeur=mk('circle',{cx:VX,cy:VY,class:'vo-coeur'}),lab=mk('text',{x:VX,y:VY,class:'vo-lab'});
+  lab.textContent=L('Volcan Fani Maoré','Fani Maoré volcano');
+  // repère au bord de l'île : flèche + texte, pour qu'on sache où il est même quand il est hors de l'écran
+  const rep=mk('g',{class:'vo-rep'});const fl=mk('path',{class:'vo-fl'}),rt=mk('text',{class:'vo-rt'});rt.textContent=L('Volcan Fani Maoré · 50 km →','Fani Maoré volcano · 50 km →');
+  rep.append(fl,rt);g.append(halo,coeur,lab,rep);svg.appendChild(g);
+  // la carte peut maintenant aller jusqu'au volcan, à l'est
+  clampView=function(){const mw=VB.w*1.3;view.w=Math.min(Math.max(view.w,40),mw*1.9);view.h=view.w*box.clientHeight/box.clientWidth;
+    view.x=Math.min(Math.max(view.x,-view.w*0.6),Math.max(VB.w-view.w*0.4,VX+120-view.w*0.5));view.y=Math.min(Math.max(view.y,-view.h*0.6),VB.h-view.h*0.4)};
+  // les bandes de profondeur s'arrêtent à x≈2033 : on prolonge l'eau profonde vers l'est pour éviter une coupure nette
+  try{const sea=svg.querySelector('.sea'),bs=[...sea.querySelectorAll('path.band')],pt=svg.createSVGPoint();pt.x=2025;pt.y=VY;
+    const fond=bs.filter(b=>b.isPointInFill(pt));if(fond.length){const last=bs[bs.length-1];
+      const r=mk('rect',{x:2031,y:-3000,width:5000,height:7000,class:fond[fond.length-1].getAttribute('class')});r.style.pointerEvents='none';last.after(r)}}catch(e){}
+  const voirVolcan=()=>{flyTo(1170,600,2200,700);try{const i=STORYSET.findIndex(s=>s.id==='volcan');if(i>=0){openStory(i);return}}catch(e){}flyTo(VX,VY,260,900)};
+  // la carte capture le pointeur pour le glisser : on garde le clic pour le volcan
+  g.addEventListener('pointerdown',ev=>ev.stopPropagation());
+  [halo,coeur,lab].forEach(e=>e.addEventListener('click',ev=>{ev.stopPropagation();voirVolcan()}));
+  rep.addEventListener('click',ev=>{ev.stopPropagation();flyTo(1170,600,2200,1100)});
+  layoutHooks.push((s,u)=>{u=u||1/ppu();
+    coeur.setAttribute('r',7*u);coeur.setAttribute('stroke-width',2.5*u);halo.setAttribute('r',16*u);
+    lab.setAttribute('font-size',12*u);lab.setAttribute('x',VX+12*u);lab.setAttribute('y',VY+4*u);lab.setAttribute('stroke-width',3*u);
+    // le repère reste au bord droit de l'écran tant que le volcan est hors de vue
+    const vu=VX>view.x&&VX<view.x+view.w&&VY>view.y&&VY<view.y+view.h;rep.style.display=vu?'none':'';
+    if(!vu){const x=Math.min(view.x+view.w-14*u,Math.max(view.x+14*u,VX)),y=Math.min(view.y+view.h-70*u,Math.max(view.y+110*u,VY));
+      fl.setAttribute('d',`M${x} ${y} l${-12*u} ${-7*u} l0 ${14*u} z`);rt.textContent=box.clientWidth<700?L('Volcan · 50 km','Volcano · 50 km'):L('Volcan Fani Maoré · 50 km →','Fani Maoré volcano · 50 km →');rt.setAttribute('x',x-16*u);rt.setAttribute('y',y+4*u);rt.setAttribute('font-size',11.5*u);rt.setAttribute('stroke-width',3*u)}});
+  // story du volcan : les étapes du chapitre « naissance » qui parlent des volcans
+  {const c=HIP.find(c=>c.id==='naissance');if(c){const ets=c.etapes.filter(e=>/fani|2018|surveill/i.test(e.t||''));
+    if(ets.length){STORYSET.splice(1,0,{id:'volcan',t:L('Volcan','Volcano'),c:'#e53935',ini:'🌋',slides:[{k:L('Sous la mer, à 50 km','Under the sea, 50 km away'),h:L('Le volcan Fani Maoré','The Fani Maoré volcano'),p:L('Le point rouge sur la carte, c’est lui : un volcan sous-marin né en 2018 à l’est de Petite-Terre, découvert en 2019 par les scientifiques.','The red dot on the map is the volcano: a submarine volcano born in 2018 east of Petite-Terre, discovered by scientists in 2019.')},...ets.flatMap(e=>hipSlides(e,c.titre))]});drawStoryRow()}}}
+  render()}
 
 // Fenêtre de l'hippocampe
 function openHippo(){const pris=new Set();const VIS=[0,1,2].map(k=>visiteAuHasard(k,pris)).filter(Boolean);const gs=hippoGuides();GSET=[...VIS,...gs,...guides()];const A=gs.find(g=>g.id==='hip-az');const ch=gs.filter(g=>g.hippo&&g.id!=='hip-az');const to=gs.filter(g=>g.tour);const ot=guides();
