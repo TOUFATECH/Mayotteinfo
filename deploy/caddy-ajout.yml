@@ -33,15 +33,17 @@ services:
             Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
             -Server
           }
-          @sb path /sb/rest/v1/rpc/mayotte_* /sb/auth/v1/token /sb/auth/v1/signup /sb/auth/v1/logout /sb/auth/v1/recover /sb/storage/v1/object/mayotte/*
-          handle @sb {
-            uri strip_prefix /sb
-            reverse_proxy supabase-envoy:8000 {
-              header_up Host supabase.toufatech.com
-            }
-          }
           handle /sb/* {
-            respond 404
+            @ok path /sb/rest/v1/rpc/mayotte_* /sb/auth/v1/token /sb/auth/v1/signup /sb/auth/v1/logout /sb/auth/v1/recover /sb/storage/v1/object/mayotte/*
+            handle @ok {
+              uri strip_prefix /sb
+              reverse_proxy supabase-envoy:8000 {
+                header_up Host supabase.toufatech.com
+              }
+            }
+            handle {
+              respond 404
+            }
           }
           handle_path /_blob/* {
             rewrite * /storage/v1/object/public/mayotte{path}
