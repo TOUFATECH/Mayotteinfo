@@ -1,5 +1,5 @@
 # Carte interactive de Mayotte : https://mayotte.toufatech.com
-# - Code : dépôt GitHub public TOUFATECH/mayotte (branche main), cloné au démarrage
+# - Code : dépôt GitHub public TOUFATECH/Mayotteinfo (branche main), cloné au démarrage
 #   puis mis à jour toutes les 5 minutes (git pull) : un push sur main est en ligne sous 5 min.
 # - Seuls index.html, robots.txt et assets/ (s'il existe) sont servis (jamais le README ni deploy/).
 # - HTTPS et en-têtes de sécurité : Caddy du projet toufatech (bloc mayotte.toufatech.com), via le réseau toufatech_web.
@@ -15,7 +15,7 @@ services:
       - |
         set -e
         apk add --no-cache git >/dev/null
-        rm -rf /src && git clone -q --depth 1 https://github.com/TOUFATECH/mayotteinfo /src
+        rm -rf /src && git clone -q --depth 1 https://github.com/TOUFATECH/Mayotteinfo /src
         publier() {
           rm -rf /srv/nouveau && mkdir -p /srv/nouveau
           cp /src/index.html /srv/nouveau/

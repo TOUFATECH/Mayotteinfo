@@ -12,7 +12,7 @@ services:
       - |
         set -e
         apk add -q --no-cache git >/dev/null
-        rm -rf /src && git clone -q --depth 1 https://github.com/TOUFATECH/mayotteinfo /src
+        rm -rf /src && git clone -q --depth 1 https://github.com/TOUFATECH/Mayotteinfo /src
         for f in /src/deploy/sql/*.sql; do
           echo "SQL $$f"
           if ! docker exec -i supabase-db psql -U postgres -d postgres -v ON_ERROR_STOP=1 -X -q < "$$f" > /tmp/out 2>&1; then
