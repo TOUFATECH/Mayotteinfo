@@ -24,7 +24,7 @@ def trellis(espace):
     if isinstance(img2, str): img2 = handle_file(img2)
     api = c.view_api(return_format='str')
     if '/generate_and_extract_glb' in api:
-        g = c.predict(img2, [], 7, 7.5, 12, 3, 12, 'stochastic', 0.92, 2048, api_name='/generate_and_extract_glb'); print('generate_and_extract_glb', g)
+        g = c.predict(img2, [], 7, 7.5, 12, 3, 12, 'stochastic', 0.7, 2048, api_name='/generate_and_extract_glb'); print('generate_and_extract_glb', g)
         return premier_glb(g)
     r = c.predict(image=img2, multiimages=[], seed=7, ss_guidance_strength=7.5, ss_sampling_steps=12, slat_guidance_strength=3, slat_sampling_steps=12, multiimage_algo='stochastic', api_name='/image_to_3d')
     g = c.predict(mesh_simplify=0.92, texture_size=2048, api_name='/extract_glb'); print('extract_glb', g)
@@ -56,7 +56,7 @@ for espace, f in essais:
     print('=====', espace, flush=True)
     try:
         g = f(espace)
-        if garde(g, 'nyora-' + espace.split('/')[0].lower() + '.glb'): ok = True; break
+        if garde(g, 'nyora-' + espace.split('/')[0].lower() + '-hd.glb'): ok = True; break
     except Exception:
         traceback.print_exc()
 print('RESULTAT', 'OK' if ok else 'AUCUN')
