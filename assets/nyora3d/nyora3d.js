@@ -4237,7 +4237,8 @@ void main() {
       q.xz+=dr*flot;q.x+=_tissu*pend*pend*.03*sin(uT*1.7+q.y*6.+an);q.z+=_tissu*pend*pend*.02*sin(uT*1.3+an*2.);
       q.y+=_tissu*pend*pend*.014*sin(uT*1.9+an*2.);
       // nageoires pectorales : battent vite, la gauche salue
-      float bande=smoothstep(.0,.05,q.y)*(1.-smoothstep(.24,.3,q.y))*(1.-_tissu);
+      // seulement les nageoires (devant, z>0,1, sous la t\xEAte) : les joues ne sont jamais entra\xEEn\xE9es
+      float bande=smoothstep(.0,.04,q.y)*(1.-smoothstep(.17,.2,q.y))*smoothstep(.08,.12,q.z)*(1.-_tissu);
       float wD=smoothstep(.085,.125,q.x)*bande,wG=smoothstep(-.085,-.125,q.x)*bande;
       vec3 pD=vec3(.095,.06,q.z),pG=vec3(-.095,.06,q.z);
       q=pD+rotZ(uMainD*wD)*(q-pD);q=pG+rotZ(uMainG*wG)*(q-pG);
