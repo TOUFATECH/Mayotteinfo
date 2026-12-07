@@ -13,9 +13,16 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           mkdir -p sources/icones
-          curl -f -L -o sources/icones/pool-plages2.png "https://www.figma.com/api/mcp/asset/1a66b3ed-ceca-44cb-b08d-dcef2266d8de.png"
-          curl -f -L -o sources/icones/pool-plages3.png "https://www.figma.com/api/mcp/asset/26a888a5-b2b2-4d11-849e-7e0c1d87a140.png"
-          curl -f -L -o sources/icones/pool-mosquees2.png "https://www.figma.com/api/mcp/asset/c06fd31c-d99a-477a-81bb-036235b81861.png"
-          curl -f -L -o sources/icones/pool-nature2.png "https://www.figma.com/api/mcp/asset/ecd1012b-2fd1-4c5d-9bcf-bfb7dcee0283.png"
+          curl -f -L -o sources/icones/stories-0.png "https://www.figma.com/api/mcp/asset/651a941f-928e-4582-bccf-6f5da50e4a98.png"
+          curl -f -L -o sources/icones/stories-1.png "https://www.figma.com/api/mcp/asset/3dd5ab8c-8f31-4617-8948-da6abe37668d.png"
+          curl -f -L -o sources/icones/stories-2.png "https://www.figma.com/api/mcp/asset/ce5e8c2a-f2ec-427f-aecb-88f02345966e.png"
+          curl -f -L -o sources/icones/stories-3.png "https://www.figma.com/api/mcp/asset/11d2d5ae-6ac2-4f98-8427-c0eec402c367.png"
+          curl -f -L -o sources/icones/stories-4.png "https://www.figma.com/api/mcp/asset/a69ff482-06ff-4418-9b7a-335c1b369fb9.png"
+          curl -f -L -o sources/icones/stories-5.png "https://www.figma.com/api/mcp/asset/c7cde822-8ddc-483e-b3b8-e96ccd91aa2b.png"
+          curl -f -L -o sources/icones/stories-6.png "https://www.figma.com/api/mcp/asset/a50a4292-7f4a-4be5-b0ed-7d10a1bdc9fb.png"
+          curl -f -L -o sources/icones/stories-7.png "https://www.figma.com/api/mcp/asset/7c054525-cd78-4ca0-89e1-9fd7756070d5.png"
+          curl -f -L -o sources/icones/stories-8.png "https://www.figma.com/api/mcp/asset/5255f8d8-4e28-49e7-be89-f9063fd6e2d7.png"
+          curl -f -L -o sources/icones/stories-9.png "https://www.figma.com/api/mcp/asset/3be92ac0-d2fd-4fff-a5ae-730235e4ed25.png"
+          curl -f -L -o sources/icones/stories-10.png "https://www.figma.com/api/mcp/asset/93144cfc-46a4-4613-af8d-6f27f3c37ed9.png"
           git config user.name "icones-bot"; git config user.email "icones-bot@users.noreply.github.com"
           git add sources/icones && git commit -m "Planches d'icônes (Figma)" && git push
