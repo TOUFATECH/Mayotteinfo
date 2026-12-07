@@ -13,6 +13,10 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           mkdir -p sources/icones
-          curl -f -L -o sources/icones/bandrele-sel.png "https://www.figma.com/api/mcp/asset/6906609d-cbf5-48b4-9d25-2eac8c83725e.png"
+          curl -f -L -o sources/icones/pool-plages.png "https://www.figma.com/api/mcp/asset/977e1aa8-b414-4d26-87c9-a8c81ce0f099.png"
+          curl -f -L -o sources/icones/pool-mosquees.png "https://www.figma.com/api/mcp/asset/b7dfff2d-66e0-4df2-b470-56b0a21e7c29.png"
+          curl -f -L -o sources/icones/pool-culture.png "https://www.figma.com/api/mcp/asset/780adb84-c5e5-4b32-8b0a-b3f317a178c1.png"
+          curl -f -L -o sources/icones/pool-nature.png "https://www.figma.com/api/mcp/asset/01669d77-103d-42b6-8f07-a406f9f07f01.png"
+          curl -f -L -o sources/icones/pool-roles.png "https://www.figma.com/api/mcp/asset/ab58ccb9-8530-48c6-a32e-41912ab13ddd.png"
           git config user.name "icones-bot"; git config user.email "icones-bot@users.noreply.github.com"
           git add sources/icones && git commit -m "Planches d'icônes (Figma)" && git push
