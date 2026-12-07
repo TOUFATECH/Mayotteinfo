@@ -13,10 +13,9 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           mkdir -p sources/icones
-          curl -f -L -o sources/icones/pool-plages.png "https://www.figma.com/api/mcp/asset/977e1aa8-b414-4d26-87c9-a8c81ce0f099.png"
-          curl -f -L -o sources/icones/pool-mosquees.png "https://www.figma.com/api/mcp/asset/b7dfff2d-66e0-4df2-b470-56b0a21e7c29.png"
-          curl -f -L -o sources/icones/pool-culture.png "https://www.figma.com/api/mcp/asset/780adb84-c5e5-4b32-8b0a-b3f317a178c1.png"
-          curl -f -L -o sources/icones/pool-nature.png "https://www.figma.com/api/mcp/asset/01669d77-103d-42b6-8f07-a406f9f07f01.png"
-          curl -f -L -o sources/icones/pool-roles.png "https://www.figma.com/api/mcp/asset/ab58ccb9-8530-48c6-a32e-41912ab13ddd.png"
+          curl -f -L -o sources/icones/pool-plages2.png "https://www.figma.com/api/mcp/asset/1a66b3ed-ceca-44cb-b08d-dcef2266d8de.png"
+          curl -f -L -o sources/icones/pool-plages3.png "https://www.figma.com/api/mcp/asset/26a888a5-b2b2-4d11-849e-7e0c1d87a140.png"
+          curl -f -L -o sources/icones/pool-mosquees2.png "https://www.figma.com/api/mcp/asset/c06fd31c-d99a-477a-81bb-036235b81861.png"
+          curl -f -L -o sources/icones/pool-nature2.png "https://www.figma.com/api/mcp/asset/ecd1012b-2fd1-4c5d-9bcf-bfb7dcee0283.png"
           git config user.name "icones-bot"; git config user.email "icones-bot@users.noreply.github.com"
           git add sources/icones && git commit -m "Planches d'icônes (Figma)" && git push
