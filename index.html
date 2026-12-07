@@ -1018,6 +1018,33 @@ body.mt-admin .srcs h3::after{content:" · visible admin seulement";font-size:11
 .st-gal{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:14px;position:relative;z-index:3}
 @media (max-width:600px){.st-gal{grid-template-columns:repeat(2,1fr)}}
 
+/* icônes dessinées des stories */
+.story-b .ring img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
+.story .hd .av img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
+
+/* Explorer en stories (onglets et lieux en cercles, comme les stories du haut) */
+.expl-story #panel .tabs.tabs6{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:6px 2px 10px;background:none;border:0;box-shadow:none}
+.expl-story #panel .tabs.tabs6::-webkit-scrollbar{display:none}
+.expl-story #panel .tab{flex:0 0 auto;display:grid;justify-items:center;gap:4px;background:none!important;border:0!important;box-shadow:none!important;padding:2px 4px;min-width:62px;font-size:12px;font-weight:700;color:inherit}
+.expl-story #panel .tab .st-av{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;font-size:24px;background:#fff center/cover no-repeat;box-shadow:0 0 0 3px var(--sc),0 2px 8px rgba(0,0,0,.12);transition:transform .2s,box-shadow .2s}
+.expl-story #panel .tab[aria-selected="true"] .st-av,.expl-story #panel .tab.on .st-av,.expl-story #panel .tab.active .st-av{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--sc)}
+.expl-story #panel .tab:hover .st-av{transform:scale(1.06)}
+.expl-story #panel .tab span:not(.st-av){font-size:10.5px;opacity:.65;font-weight:600}
+.expl-story #panel .st-grille{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:12px 6px;padding:6px 0}
+.expl-story #panel .st-it{display:grid!important;justify-items:center;align-content:start;gap:5px;background:none!important;border:0!important;box-shadow:none!important;padding:2px!important;min-height:0;text-align:center;font-size:12px;font-weight:700;line-height:1.2;color:inherit;white-space:normal}
+.expl-story #panel .st-it .st-av{width:60px;height:60px;border-radius:50%;display:grid;place-items:center;font-size:24px;font-weight:800;color:var(--sc);background:#fff center/cover no-repeat;box-shadow:0 0 0 2.5px var(--sc),0 0 0 5px #fff,0 3px 10px rgba(0,0,0,.14);transition:transform .2s}
+.expl-story #panel .st-it .st-av.ph{color:transparent}
+.expl-story #panel .st-it:hover .st-av,.expl-story #panel .st-it:focus-visible .st-av{transform:scale(1.07)}
+.expl-story #panel .row.st-it .sw,.expl-story #panel .row.st-it .bar{display:none}
+.expl-story #panel .row.st-it .pop{font-size:10.5px;opacity:.6;font-weight:600}
+.expl-story #panel .row.st-it .st-av{color:#1f5f47;background-color:var(--sc);box-shadow:0 0 0 2.5px #2e7d5b,0 0 0 5px #fff,0 3px 10px rgba(0,0,0,.14)}
+.expl-story #panel .ov-h{font-size:13px;text-transform:none;letter-spacing:0;margin:14px 0 2px}
+.expl-story #panel,.expl-story #panel .tabpanel{max-width:100%;min-width:0;box-sizing:border-box}
+.expl-story #panel .st-grille{width:100%;min-width:0}
+.expl-story #panel .row.st-it{grid-template-columns:1fr!important;grid-auto-flow:row!important;width:auto!important}
+.expl-story #panel .row.st-it>span:not(.st-av){max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.expl-story #panel .st-it .st-av.ph{background-size:cover,cover;background-position:center,center}
+
 </style>
 <meta name="description" content="Mayotte Toufatech : carte interactive de Mayotte. Villages, plages, îlots, mosquées, personnages historiques, histoire, culture, cuisine et quiz, en français et en anglais.">
 <meta property="og:title" content="Mayotte Toufatech · carte interactive de Mayotte">
@@ -3955,14 +3982,16 @@ if(V2.religion&&V2.religion.histoire)STORYSET.push({id:'islam',t:L('L’islam','
 {const mu=PERSOS.filter(p=>!/sultan|chatouill/i.test((p.role||'')+' '+(p.accroche||''))&&!/andriantsoly/i.test(p.n));if(mu.length)STORYSET.push({id:'figures',t:L('Figures','Figures'),c:'#4cc3c2',ini:'F',slides:mu.map(p=>({k:p.epoque||'',h:p.n,p:v2cut(p.accroche||v2paras(p.histoire)[0]||'',340),o:p}))})}
 {const tr=V2.traditions||[];if(tr.length)STORYSET.push({id:'traditions',t:L('Traditions','Traditions'),c:'#e86f5a',ini:'♪',slides:tr.map(t=>({k:t.type||'',h:t.nom,p:v2cut(t.description,340)}))})}
 let SEENST={};try{SEENST=JSON.parse(localStorage.getItem('mytStories')||'{}')}catch(e){}
-function drawStoryRow(){const r=document.getElementById('storyRow');if(!r)return;r.innerHTML=STORYSET.map((s,i)=>`<button class="story-b${SEENST[s.id]?' seen':''}" type="button" data-st="${i}" style="--c:${s.c}"><span class="ring"><b>${esc(s.ini)}</b></span><span>${esc(s.t)}</span></button>`).join('');
+// Stories qui ont une icône dessinée (planche Figma découpée dans assets/icones/)
+const ICO_ST=new Set(['dziani','volcan','figures','andriantsoly','barges','islam','sultans','traditions','ylang','tsingoni','benara','histoire','montagnes','chatouilleuses','choungui','laka']);
+function drawStoryRow(){const r=document.getElementById('storyRow');if(!r)return;r.innerHTML=STORYSET.map((s,i)=>`<button class="story-b${SEENST[s.id]?' seen':''}" type="button" data-st="${i}" style="--c:${s.c}"><span class="ring">${ICO_ST.has(s.id)?`<img src="assets/icones/${s.id}.webp" alt="" width="96" height="96" decoding="async">`:`<b>${esc(s.ini)}</b>`}</span><span>${esc(s.t)}</span></button>`).join('');
   r.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>openStory(+b.dataset.st))}
 drawStoryRow();
 let ST=null;
 function openStory(si,sl){if(si<0||!STORYSET[si])return;closeStory(true);const s=STORYSET[si];ST={si,sl:sl||0,t0:0,dur:8000,raf:0,paused:false,voice:false};
   SEENST[s.id]=1;try{localStorage.setItem('mytStories',JSON.stringify(SEENST))}catch(e){}
   const d=document.createElement('div');d.className='story';d.id='story';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','Story time : '+s.t);d.style.setProperty('--c',s.c);
-  d.innerHTML=`<div><div class="bars">${s.slides.map(()=>'<i><b></b></i>').join('')}</div><div class="hd"><span class="av">${esc(s.ini)}</span><div><b>Story time · ${esc(s.t)}</b><small id="stCount"></small></div><button class="x" type="button" id="stX" aria-label="${L('Fermer','Close')}">×</button></div></div>
+  d.innerHTML=`<div><div class="bars">${s.slides.map(()=>'<i><b></b></i>').join('')}</div><div class="hd"><span class="av">${ICO_ST.has(s.id)?`<img src="assets/icones/${s.id}.webp" alt="" width="40" height="40">`:esc(s.ini)}</span><div><b>Story time · ${esc(s.t)}</b><small id="stCount"></small></div><button class="x" type="button" id="stX" aria-label="${L('Fermer','Close')}">×</button></div></div>
    <div class="body" id="stBody"></div>
    <div><div class="ft"><button class="chip go" type="button" id="stVoice">▶ ${L('Écouter','Listen')}</button><button class="chip" type="button" id="stPause">${L('Pause','Pause')}</button><button class="chip" type="button" id="stOpen" hidden>${L('Lire la fiche','Read the page')}</button></div>
    <p class="hint2">${L('Touche à droite pour avancer, à gauche pour revenir.','Tap right to go on, left to go back.')}</p></div>`;
@@ -4485,6 +4514,33 @@ window.addEventListener('hashchange',v2Route);setTimeout(v2Route,0);
 {const _sl=setLang;setLang=function(l){try{localStorage.setItem('mytLang',l);sessionStorage.setItem('mytSansAccueil','1')}catch(e){}if(GD)stopGuide(true);location.reload();return;_sl(l);try{drawStoryRow();const h=document.getElementById('sheetH');if(h){h.querySelector('b').textContent=L('Explorer Mayotte','Explore Mayotte');h.querySelector('.src-line').textContent=L('Infos basées sur mes recherches et mes connaissances','Information based on my own research and knowledge')}
   const ex=document.getElementById('asideExtra');if(ex){ex.innerHTML=adHTML('panneau')+disclaimerHTML();bindCommon(ex)}hippoLabels();
   BUBS.forEach(([o,c,l],i)=>{if(o._bub)o._bub.innerHTML=`<i aria-hidden="true"></i>${esc([L('Mosquée de Tsingoni','Tsingoni mosque'),L('Lac Dziani','Lake Dziani'),L('Passe en S','S-shaped pass')][i])}`})}catch(e){}}}
+
+/* =====================================================================
+   EXPLORER EN STORIES : le panneau « Explorer Mayotte » prend le style des stories du haut
+   (onglets = grands cercles, lieux = petits cercles avec photo ou pictogramme).
+   ===================================================================== */
+{const P=document.getElementById('panel');if(P){document.body.classList.add('expl-story');
+  const ICO={communes:'🏘️',nature:'🌿',plages:'🏖️',mosquees:'🕌',culture:'🎭',explorer:'🧭'};
+  const COL={communes:'#2e7d5b',nature:'#43a047',plages:'#1e88e5',mosquees:'#00897b',culture:'#8e24aa',explorer:'#f57c00'};
+  const KI={plage:'plages',ilot:'ilot',lac:'lac',recif:'recif',pointe:'pointe',passe:'passe',lagon:'recif',mosquee:'mosquees',culture:'patrimoine',personnage:'personnage'};
+  const ini=t=>(t||'?').replace(/^(Mosquée|Plage|Lac|Îlot|Pointe|Passe|Mont) (de |du |d’|d'|des |la |le )?/i,'').trim().charAt(0).toUpperCase();
+  const photo=slug=>{try{const p=GAL&&GAL.lieux[slug];return p&&p[0]&&p[0].t}catch(e){return null}};
+  const deco=()=>{
+    P.querySelectorAll('.tabs .tab').forEach(t=>{if(t.querySelector('.st-av'))return;const k=t.dataset.t;t.style.setProperty('--sc',COL[k]||'#0a8');t.insertAdjacentHTML('afterbegin',`<span class="st-av ph" aria-hidden="true" style="background-image:url('assets/icones/${k}.webp')"></span>`)});
+    P.querySelectorAll('.tabpanel .chip[data-m],.tabpanel .chip[data-v2],.tabpanel .row[data-c]').forEach(b=>{if(b.querySelector('.st-av'))return;
+      let em='',slug='',c='';if(b.dataset.m){const o=bySlugM[b.dataset.m];slug=b.dataset.m;em=o&&KI[o.kind]||'';c='#1e88e5'}
+      else if(b.dataset.v2){const o=V2IDX[b.dataset.v2];slug=b.dataset.v2;em=o&&KI[o.kind]||'';c=o&&o.kind==='mosquee'?'#00897b':o&&o.kind==='personnage'?'#e53935':'#8e24aa'}
+      else{c=getComputedStyle(b.querySelector('.sw')||b).backgroundColor;em='';const nm=norm(b.children[1]&&b.children[1].textContent||'');slug=Object.keys((typeof GAL!=='undefined'&&GAL&&GAL.lieux)||{}).find(k=>norm(k)===nm.replace(/[^a-z0-9]+/g,'-'))||'';if(!slug)em='communes'}
+      const nom=(b.dataset.c?b.children[1]:b).textContent.trim();
+      // chaque commune a son propre dessin symbolique (assets/icones/communes/<nom>.webp)
+      const cs=nom.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+      const ic=b.dataset.c?`assets/icones/communes/${cs}.webp`:`assets/icones/${em||(b.dataset.v2?'patrimoine':'plages')}.webp`,p0=!b.dataset.c&&slug&&photo(slug);
+      // la photo libre du lieu s'il y en a une, sinon (ou si elle ne charge pas) le dessin de sa catégorie
+      const ph=(p0?`url('${esc(p0).replace(/'/g,'%27')}'),`:'')+`url('${ic}')`;b.classList.add('st-it');b.style.setProperty('--sc',c);b.title=nom;
+      b.insertAdjacentHTML('afterbegin',`<span class="st-av${ph?' ph':''}" aria-hidden="true"${ph?` style="background-image:${ph}"`:''}>${ph?'':em||esc(ini(nom))}</span>`)});
+    P.querySelectorAll('.tabpanel .list,.tabpanel .sibs').forEach(l=>l.classList.add('st-grille'))};
+  new MutationObserver(deco).observe(P,{childList:true,subtree:true});deco();
+  if(typeof galPret!=='undefined')galPret.then(()=>{P.querySelectorAll('.st-it .st-av').forEach(a=>a.parentNode.querySelector('.st-av')===a&&a.remove());P.querySelectorAll('.st-it').forEach(b=>b.classList.remove('st-it'));deco()})}}
 
 </script>
 
