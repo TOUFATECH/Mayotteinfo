@@ -1022,6 +1022,13 @@ body.mt-admin .srcs h3::after{content:" · visible admin seulement";font-size:11
 .story-b .ring img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
 .story .hd .av img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
 
+/* dessin qui illustre chaque diapo des stories */
+.story .st-illu{margin:0 auto 16px;width:min(52vw,230px);aspect-ratio:1;border-radius:50%;overflow:hidden;box-shadow:0 0 0 4px rgba(255,255,255,.9),0 14px 34px rgba(0,0,0,.35);animation:stIllu .45s cubic-bezier(.2,.8,.3,1.2) both;flex:none}
+.story .st-illu img{width:100%;height:100%;object-fit:cover;display:block}
+@keyframes stIllu{from{transform:scale(.82) rotate(-4deg);opacity:0}to{transform:none;opacity:1}}
+@media (max-height:700px){.story .st-illu{width:min(40vw,160px);margin-bottom:10px}}
+@media (prefers-reduced-motion:reduce){.story .st-illu{animation:none}}
+
 /* Explorer en stories (onglets et lieux en cercles, comme les stories du haut) */
 .expl-story #panel .tabs.tabs6{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:6px 2px 10px;background:none;border:0;box-shadow:none}
 .expl-story #panel .tabs.tabs6::-webkit-scrollbar{display:none}
@@ -4378,6 +4385,21 @@ hippoLabels();
 {const parle=()=>{const b=document.getElementById('hfBub');if(!b||GD||!document.body.classList.contains('fs'))return;hipB++;hippoLabels();b.classList.add('show');setTimeout(()=>b.classList.remove('show'),5200)};
   setTimeout(()=>{const b=document.getElementById('hfBub');if(b){hippoLabels();b.classList.add('show');setTimeout(()=>b.classList.remove('show'),6000)}},5200);
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches)setInterval(parle,40000)}
+
+/* =====================================================================
+   ILLUSTRATIONS DES STORIES : un dessin qui raconte chaque diapo (assets/illus/<story>-<n>.webp).
+   Repère par « section » (diapo titrée + ses suites) pour rester juste en français comme en anglais,
+   même si le texte est découpé en un nombre différent de diapos.
+   ===================================================================== */
+const ILLUS={"chatouilleuses":[["chatouilleuses-0"],["chatouilleuses-1"],["chatouilleuses-2"],["chatouilleuses-3"],["chatouilleuses-4"],["chatouilleuses-5"],["histoire-29"]],"volcan":[["volcan-0"],["volcan-1","volcan-2"],["volcan-3","volcan-4","volcan-5"],["volcan-6","volcan-7"]],"montagnes":[["montagnes-0"],["montagnes-1","montagnes-2"],["montagnes-3","montagnes-4"],["montagnes-5"],["montagnes-6"],["montagnes-7","montagnes-8"],["montagnes-9","montagnes-10"],["montagnes-11","montagnes-12"],["montagnes-13","montagnes-14"],["montagnes-15","montagnes-16"]],"traditions":[["traditions-0"],["traditions-1"],["traditions-2"],["traditions-3"],["traditions-4"],["traditions-5"],["traditions-6"],["traditions-7"],["traditions-8"],["traditions-9"],["traditions-10"],["traditions-11"],["traditions-12"],["traditions-13"],["traditions-14"],["traditions-15"],["traditions-16"],["traditions-17"],["traditions-18"],["traditions-19"],["traditions-20"],["traditions-21"],["traditions-22"],["traditions-23"]],"ylang":[["ylang-0"],["ylang-1","ylang-2"],["ylang-3","ylang-4"],["ylang-5","ylang-6"],["ylang-7","ylang-8"],["ylang-9","ylang-10"],["ylang-11","ylang-12"],["ylang-13","ylang-14"],["ylang-15","ylang-16"]],"islam":[["islam-0"],["islam-1"],["islam-2"],["islam-3"],["islam-4"],["islam-5"]],"andriantsoly":[["sultans-4"],["andriantsoly-1"],["andriantsoly-2"],["andriantsoly-3"]],"benara":[["montagnes-1","montagnes-2"]],"choungui":[["montagnes-3","montagnes-4"]],"laka":[["laka-0"],["laka-1"],["laka-2","laka-3"],["laka-4","laka-5"],["laka-6","laka-7"],["laka-8"],["laka-9","laka-10"],["laka-11","laka-12"],["laka-13","laka-14"]],"tsingoni":[["tsingoni-0"],["tsingoni-1"],["tsingoni-2"],["tsingoni-3"],["tsingoni-4"],["tsingoni-5"],["tsingoni-6"],["tsingoni-7"]],"histoire":[["histoire-0"],["histoire-1"],["histoire-2"],["histoire-3"],["histoire-4"],["histoire-5"],["histoire-6"],["histoire-7"],["histoire-8"],["histoire-9"],["histoire-10"],["histoire-11"],["histoire-12"],["histoire-13"],["histoire-14"],["histoire-15"],["histoire-16"],["histoire-17"],["histoire-18"],["histoire-19"],["histoire-20"],["histoire-21"],["histoire-22"],["histoire-23"],["histoire-19"],["histoire-25"],["histoire-26"],["histoire-27"],["histoire-28"],["histoire-29"],["histoire-30"],["histoire-31"],["histoire-32"]],"dziani":[["dziani-0"],["dziani-1","dziani-2"],["montagnes-9","montagnes-10"]],"barges":[["barges-0"],["barges-1"],["barges-2"],["barges-3"],["barges-4"],["barges-5","barges-6"],["barges-7"],["barges-8","barges-9"],["barges-10","barges-11"],["barges-12"]],"sultans":[["sultans-0"],["sultans-1"],["sultans-2"],["sultans-3"],["sultans-4"]],"figures":[["figures-0"],["figures-1"],["figures-2"],["figures-3"],["figures-4"],["histoire-29"],["figures-6"],["figures-7"],["figures-8"],["figures-9"],["figures-10"],["figures-11"],["figures-12"],["figures-13"]]};
+function illusDe(s,i){const G=ILLUS[s.id];if(!G||!s.slides[i]||s.slides[i].gal)return null;
+  if(!s._grp){const par=/^(islam|tsingoni|andriantsoly)$/.test(s.id);let g=-1,j=0;s._grp=s.slides.map(x=>{if(par||x.h||g<0){g++;j=0}else j++;return[g,j]})}
+  const[g,j]=s._grp[i];const L=G[Math.min(g,G.length-1)];return L&&L[Math.min(j,L.length-1)]}
+{const _show=showSlide;showSlide=function(){_show();try{const s=STORYSET[ST.si],k=illusDe(s,ST.sl),b=document.getElementById('stBody');if(!k||!b)return;
+    b.querySelectorAll('.st-ph,.st-cr').forEach(e=>e.remove());// le dessin remplace la photo floue de fond
+    b.insertAdjacentHTML('afterbegin',`<figure class="st-illu" aria-hidden="true"><img src="assets/illus/${k}.webp" alt="" width="256" height="256" decoding="async"></figure>`);
+    // on prépare déjà le dessin de la diapo suivante
+    const n=illusDe(s,ST.sl+1);if(n)(new Image()).src=`assets/illus/${n}.webp`}catch(e){}}}
 
 /* Pièces jointes des propositions : dépôt privé « mayotte-pieces » (lecture réservée à l'admin) */
 const PJ_MAX=15*1024*1024;
