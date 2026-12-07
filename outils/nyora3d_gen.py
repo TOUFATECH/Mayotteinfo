@@ -22,17 +22,24 @@ def trellis(espace):
     try: img2 = c.predict(img, api_name='/preprocess_image')
     except Exception as e: print('preprocess', e); img2 = img
     if isinstance(img2, str): img2 = handle_file(img2)
+    api = c.view_api(return_format='str')
+    if '/generate_and_extract_glb' in api:
+        g = c.predict(img2, [], 7, 7.5, 12, 3, 12, 'stochastic', 0.92, 2048, api_name='/generate_and_extract_glb'); print('generate_and_extract_glb', g)
+        return premier_glb(g)
     r = c.predict(image=img2, multiimages=[], seed=7, ss_guidance_strength=7.5, ss_sampling_steps=12, slat_guidance_strength=3, slat_sampling_steps=12, multiimage_algo='stochastic', api_name='/image_to_3d')
-    print('image_to_3d', r)
-    g = c.predict(mesh_simplify=0.9, texture_size=2048, api_name='/extract_glb'); print('extract_glb', g)
+    g = c.predict(mesh_simplify=0.92, texture_size=2048, api_name='/extract_glb'); print('extract_glb', g)
     return premier_glb(g)
 def hunyuan(espace):
     c = Client(espace); api = c.view_api(return_format='str'); print(api[:4000])
     for nom in ['/generation_all', '/shape_generation']:
         if nom not in api: continue
+        sans_legende = 'predict(image,' in api
         try:
-            r = c.predict(caption=None, image=handle_file(IMG), mv_image_front=None, mv_image_back=None, mv_image_left=None, mv_image_right=None,
-                          steps=30, guidance_scale=5, seed=7, octree_resolution=256, check_box_rembg=True, num_chunks=8000, randomize_seed=False, api_name=nom)
+            if sans_legende:
+                r = c.predict(handle_file(IMG), None, None, None, None, 30, 5, 7, 256, True, 8000, False, api_name=nom)
+            else:
+                r = c.predict(caption=None, image=handle_file(IMG), mv_image_front=None, mv_image_back=None, mv_image_left=None, mv_image_right=None,
+                              steps=30, guidance_scale=5, seed=7, octree_resolution=256, check_box_rembg=True, num_chunks=8000, randomize_seed=False, api_name=nom)
         except Exception as e:
             print(nom, 'avec mots-clés :', e); r = c.predict(None, handle_file(IMG), None, None, None, None, 30, 5, 7, 256, True, 8000, False, api_name=nom)
         print(nom, r)
