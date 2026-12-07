@@ -1102,9 +1102,9 @@ body.mt-admin .srcs h3::after{content:" · visible admin seulement";font-size:11
   try{var t=document.createElement('canvas');if(!(t.getContext('webgl2')||t.getContext('webgl')))return}catch(e){return}
   var debut=Date.now(),fini=false;
   function fin(){return fini||!L.isConnected||getComputedStyle(L).visibility==='hidden'||L.classList.contains('gone')}// accueil fermé ou retiré : on arrête la 3D
-  var s=document.createElement('script');s.src='assets/nyora3d/nyora3d.js?v=7';s.async=true;
+  var s=document.createElement('script');s.src='assets/nyora3d/nyora3d.js?v=10';s.async=true;
   s.onload=function(){if(fin()||!window.NyoraAccueil)return;
-    window.NyoraAccueil(cv,'assets/nyora3d/nyora.glb',[{"c": [-0.09821180254220963, 0.31813740730285645, 0.07085560262203217], "r": 0.04489670693874359, "n": [-0.7363465357462466, 0.07866978876421002, 0.6720155084745414], "peau": "#cc8a14", "nb": 51}, {"c": [0.07931452244520187, 0.31213492155075073, 0.07036136090755463], "r": 0.0447629913687706, "n": [0.757654672639929, 0.03648779462795055, 0.6516348961420578], "peau": "#cd8d15", "nb": 47}],function(){if(fin())return;box.classList.add('g3');
+    window.NyoraAccueil(cv,'assets/nyora3d/nyora.glb?v=8',[{"c": [-0.09821180254220963, 0.31813740730285645, 0.07085560262203217], "r": 0.04489670693874359, "n": [-0.7363465357462466, 0.07866978876421002, 0.6720155084745414], "peau": "#cc8a14", "nb": 51}, {"c": [0.07931452244520187, 0.31213492155075073, 0.07036136090755463], "r": 0.0447629913687706, "n": [0.757654672639929, 0.03648779462795055, 0.6516348961420578], "peau": "#cd8d15", "nb": 47}],function(){if(fin())return;box.classList.add('g3');
       // on laisse Nyora saluer en 3D environ 3 secondes de plus (sans dépasser 9 s d'accueil)
       var reste=Math.max(0,Math.min(3200,9000-(Date.now()-debut)));L.style.animation='loaderOut .6s ease '+(reste/1000)+'s forwards'})
     .then(function(n){var iv=setInterval(function(){if(fin()){clearInterval(iv);fini=true;n&&n.stop()}},500)}).catch(function(){})};
