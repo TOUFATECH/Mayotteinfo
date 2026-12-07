@@ -4407,11 +4407,12 @@ document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.c
    Chaque photo garde son auteur et sa licence (obligatoire pour les licences CC BY / CC BY-SA).
    ===================================================================== */
 let GAL=null;const galPret=fetch('assets/galerie.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{GAL=j||{lieux:{},themes:{}};return GAL}).catch(()=>(GAL={lieux:{},themes:{}}));
-const galGrand=u=>(u||'').replace(/\/(\d+)px-([^/]+)$/,(m,w,f)=>'/1280px-'+f);
+// tailles de miniatures acceptées par Wikimedia (120, 250, 330, 500, 960…) : petite pour la grille, grande pour la visionneuse
+const galTaille=(u,w)=>(u||'').replace(/\/(\d+)px-([^/?]+)/,(m,x,f)=>'/'+w+'px-'+f);const galGrand=u=>galTaille(u,960);
 function galCredit(p){return `${esc(p.a)} · ${p.lu?`<a href="${esc(p.lu)}" target="_blank" rel="noopener">${esc(p.l)}</a>`:esc(p.l)} · <a href="${esc(p.u)}" target="_blank" rel="noopener">Wikimedia Commons</a>`}
 function galSection(ph,titre){if(!ph||!ph.length)return null;const s=document.createElement('section');s.className='gal';
   s.innerHTML=`<h3>${titre||L('Galerie','Gallery')} <span>${ph.length} ${L(ph.length>1?'photos libres':'photo libre',ph.length>1?'free photos':'free photo')}</span></h3>
-   <div class="gal-g">${ph.map((p,i)=>`<button type="button" class="gal-i" data-i="${i}" aria-label="${L('Agrandir la photo','Enlarge photo')} ${i+1}${p.d?' : '+esc(p.d):''}"><img src="${esc(p.t)}" alt="${esc(p.d||p.f)}" loading="lazy" decoding="async" referrerpolicy="no-referrer"></button>`).join('')}</div>
+   <div class="gal-g">${ph.map((p,i)=>`<button type="button" class="gal-i" data-i="${i}" aria-label="${L('Agrandir la photo','Enlarge photo')} ${i+1}${p.d?' : '+esc(p.d):''}"><img src="${esc(galTaille(p.t,330))}" alt="${esc(p.d||p.f)}" loading="lazy" decoding="async" referrerpolicy="no-referrer"></button>`).join('')}</div>
    <p class="gal-n">${L('Photos libres de droit (Wikimedia Commons). Touche une photo pour voir l’auteur et la licence.','Free-licensed photos (Wikimedia Commons). Tap a photo to see the author and licence.')}</p>`;
   s.querySelectorAll('.gal-i').forEach(b=>b.onclick=()=>galVoir(ph,+b.dataset.i));return s}
 function galVoir(ph,i){document.getElementById('galBox')?.remove();const d=document.createElement('div');d.id='galBox';d.className='gal-box';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label',L('Photo','Photo'));
@@ -4432,10 +4433,10 @@ function galFiche(slug){galPret.then(G=>{const pg=document.getElementById('vpage
   enrobe('showVillagePage');enrobe('showMarinePage');enrobe('showV2Page')}
 // Stories : photo du lieu en fond de la diapo + une diapo « En images » à la fin
 {const _show=showSlide;showSlide=function(){_show();try{const s=STORYSET[ST.si],x=s.slides[ST.sl],b=document.getElementById('stBody');if(!b||!GAL)return;
-    if(x.gal){b.insertAdjacentHTML('afterbegin',`<div class="st-gal">${x.gal.map((p,i)=>`<button type="button" class="gal-i" data-i="${i}" aria-label="${L('Agrandir la photo','Enlarge photo')} ${i+1}"><img src="${esc(p.t)}" alt="${esc(p.d||p.f)}" loading="lazy" referrerpolicy="no-referrer"></button>`).join('')}</div>`);
+    if(x.gal){b.insertAdjacentHTML('afterbegin',`<div class="st-gal">${x.gal.map((p,i)=>`<button type="button" class="gal-i" data-i="${i}" aria-label="${L('Agrandir la photo','Enlarge photo')} ${i+1}"><img src="${esc(galTaille(p.t,250))}" alt="${esc(p.d||p.f)}" loading="lazy" referrerpolicy="no-referrer"></button>`).join('')}</div>`);
       b.querySelectorAll('.st-gal .gal-i').forEach(e=>e.onclick=ev=>{ev.stopPropagation();ST.paused=true;galVoir(x.gal,+e.dataset.i)});return}
     const ph=x.o&&GAL.lieux[x.o.slug];if(!ph||!ph.length)return;const p=ph[(ST.sl+ST.si)%ph.length];
-    b.insertAdjacentHTML('afterbegin',`<div class="st-ph" aria-hidden="true" style="background-image:url('${esc(p.t).replace(/'/g,'%27')}')"></div>`);
+    b.insertAdjacentHTML('afterbegin',`<div class="st-ph" aria-hidden="true" style="background-image:url('${esc(galTaille(p.t,500)).replace(/'/g,'%27')}')"></div>`);
     b.insertAdjacentHTML('beforeend',`<small class="st-cr">${L('Photo','Photo')} : ${galCredit(p)}</small>`)}catch(e){}}}
 {const _open=openStory;openStory=function(si,sl){const s=STORYSET[si];
   try{if(s&&GAL&&!s._gal){s._gal=1;let ph=(GAL.themes[s.id]||[]).slice();s.slides.forEach(x=>{const l=x.o&&GAL.lieux[x.o.slug];if(l)l.slice(0,2).forEach(p=>{if(!ph.some(q=>q.f===p.f))ph.push(p)})});
@@ -4562,7 +4563,7 @@ window.addEventListener('hashchange',v2Route);setTimeout(v2Route,0);
     [/peintre|artiste|sculpt/,'peinture'],[/cin[ée]ma|r[ée]alisat|photograph/,'camera'],[/athl[èe]te|course|champion|sprint/,'course'],[/juge|avocat|justice|magistrat/,'justice']];
   const h32=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0};
   // miniature Wikimedia en petite taille (le cercle fait 60 px) : beaucoup plus léger
-  const petite=u=>(u||'').replace(/\/(\d+)px-([^/?]+)/,(m,w,f)=>'/160px-'+f);
+  const petite=u=>(u||'').replace(/\/(\d+)px-([^/?]+)/,(m,w,f)=>'/120px-'+f);// tailles acceptées par Wikimedia : 120, 250, 330, 500, 960…
   const photos=slug=>{try{return((GAL&&GAL.lieux[slug])||[]).map(p=>p.t)}catch(e){return[]}};
   // tous les dessins, pour piocher ailleurs quand une grande rubrique a épuisé sa réserve
   const TOUT=Object.entries(POOL).flatMap(([d,l])=>l.map(n=>d+'/'+n));
