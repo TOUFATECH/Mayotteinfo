@@ -1,0 +1,19 @@
+# Une seule fois : télécharge les planches d'icônes générées dans Figma (l'adresse n'est joignable que d'ici).
+name: Icônes (téléchargement)
+on:
+  push:
+    branches: [icones]
+    paths: ['.github/workflows/icones.yml']
+permissions:
+  contents: write
+jobs:
+  dl:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p sources/icones
+          curl -f -L -o sources/icones/planche-stories.png "https://www.figma.com/api/mcp/asset/643a4f05-dd87-4fae-a4d4-f463ce3c5b00.png"
+          curl -f -L -o sources/icones/planche-categories.png "https://www.figma.com/api/mcp/asset/49b47925-c992-4914-a277-6937ddffc327.png"
+          git config user.name "icones-bot"; git config user.email "icones-bot@users.noreply.github.com"
+          git add sources/icones && git commit -m "Planches d'icônes (Figma)" && git push
