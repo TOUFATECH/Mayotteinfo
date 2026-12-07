@@ -879,7 +879,7 @@ body.fs .results{max-height:min(55dvh,420px)}
 .v2facts .fact b{font-family:var(--body,inherit);font-size:14.5px;font-weight:700}
 @media (max-width:620px){body.fs #fabRand{font-size:0;width:46px;padding:0;justify-content:center}body.fs #fabRand span{font-size:18px}body.fs .mapfab .fab{white-space:nowrap}}
 /* ---------- Hippocampe guide (mascotte mahoraise) ---------- */
-.hippo-fab{position:fixed;z-index:32;right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(var(--sheet-peek) + 124px);width:68px;height:68px;padding:0;border:0;background:none;cursor:pointer;display:none;-webkit-tap-highlight-color:transparent}
+.hippo-fab{position:fixed;z-index:32;right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(var(--sheet-peek) + 14px);width:68px;height:68px;padding:0;border:0;background:none;cursor:pointer;display:none;-webkit-tap-highlight-color:transparent}
 body.fs .hippo-fab{display:block}
 body.guiding .hippo-fab{display:none}
 .hippo-fab .hf-disc{position:absolute;inset:0;border-radius:50%;display:block;box-shadow:0 8px 22px rgb(6 20 26 / .32);animation:hipBob 2.6s ease-in-out infinite;transition:transform .2s}
@@ -1029,6 +1029,16 @@ body.mt-admin .srcs h3::after{content:" · visible admin seulement";font-size:11
 @media (max-height:700px){.story .st-illu{width:min(40vw,160px);margin-bottom:10px}}
 @media (prefers-reduced-motion:reduce){.story .st-illu{animation:none}}
 
+/* Nyora en bas à droite sur mobile (au niveau de « Que faire ? ») : on remonte l'échelle pour ne pas la cacher */
+@media (max-width:999px){body.fs .scale,body.fs #scale,body.fs .echelle{margin-bottom:76px}}
+
+/* accueil : Nyora 3D par-dessus le dessin, affichée quand elle est prête */
+.hi-coucou .hi-3d{position:absolute;left:50%;top:58%;width:min(92vw,440px);height:min(64vh,600px);transform:translate(-50%,-50%);opacity:0;transition:opacity .5s ease;pointer-events:none}
+.hi-coucou.g3 .hi-3d{opacity:1}
+.hi-coucou.g3 img,.hi-coucou.g3 .hi-main{opacity:0!important;transition:opacity .4s ease}
+.hi-coucou.g3{filter:none}
+.hi-coucou.g3 canvas:not(.hi-3d){opacity:0!important}
+
 /* Explorer en stories (onglets et lieux en cercles, comme les stories du haut) */
 .expl-story #panel .tabs.tabs6{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:6px 2px 10px;background:none;border:0;box-shadow:none}
 .expl-story #panel .tabs.tabs6::-webkit-scrollbar{display:none}
@@ -1085,7 +1095,21 @@ body.mt-admin .srcs h3::after{content:" · visible admin seulement";font-size:11
   </header>
 <div class="loader" id="loader" role="presentation" aria-hidden="true">
   <div class="rays" aria-hidden="true"></div><div class="amb" aria-hidden="true"><i style="--x:12%;--d:0.2s;--z:10px;--t:5s"></i><i style="--x:24%;--d:1.4s;--z:6px;--t:4.2s"></i><i style="--x:38%;--d:0.8s;--z:14px;--t:6s"></i><i style="--x:62%;--d:0.4s;--z:8px;--t:4.8s"></i><i style="--x:74%;--d:1.9s;--z:12px;--t:5.5s"></i><i style="--x:86%;--d:1.0s;--z:7px;--t:4.4s"></i><i style="--x:50%;--d:2.4s;--z:9px;--t:5.2s"></i></div><div class="loader-in">
-    <div class="hippo-wrap hw-new"><script>try{if(sessionStorage.getItem("mytSansAccueil")){sessionStorage.removeItem("mytSansAccueil");document.getElementById("loader").style.display="none"}}catch(e){}</script><div class="hi-coucou" aria-hidden="true"><img class="hi-corps" src="assets/hippo/coucou-corps.webp" alt="" width="260" height="560"><img class="hi-main" src="assets/hippo/coucou-main.webp" alt="" width="260" height="560"></div><script>/* Accueil : la main de Nyora en vraie 3D (WebGL), sans vidéo.
+    <div class="hippo-wrap hw-new"><script>try{if(sessionStorage.getItem("mytSansAccueil")){sessionStorage.removeItem("mytSansAccueil");document.getElementById("loader").style.display="none"}}catch(e){}</script><div class="hi-coucou" aria-hidden="true"><img class="hi-corps" src="assets/hippo/coucou-corps.webp" alt="" width="260" height="560"><img class="hi-main" src="assets/hippo/coucou-main.webp" alt="" width="260" height="560"><canvas class="hi-3d" aria-hidden="true"></canvas></div><script>/* Accueil : Nyora en vraie 3D (modèle fidèle au dessin). Le dessin 2D reste affiché tant que la 3D n'est pas prête,
+   puis on passe en douceur à la 3D. Si le téléphone ne sait pas faire de 3D, le dessin reste. */
+(function(){var L=document.getElementById('loader');if(!L||L.style.display==='none')return;
+  var cv=document.querySelector('.hi-3d'),box=document.querySelector('.hi-coucou');
+  try{var t=document.createElement('canvas');if(!(t.getContext('webgl2')||t.getContext('webgl')))return}catch(e){return}
+  var debut=Date.now(),fini=false;
+  function fin(){return fini||getComputedStyle(L).visibility==='hidden'||L.classList.contains('gone')}
+  var s=document.createElement('script');s.src='assets/nyora3d/nyora3d.js?v=4';s.async=true;
+  s.onload=function(){if(fin()||!window.NyoraAccueil)return;
+    window.NyoraAccueil(cv,'assets/nyora3d/nyora.glb',[{"c": [-0.09821180254220963, 0.31813740730285645, 0.07085560262203217], "r": 0.04489670693874359, "n": [-0.7363465357462466, 0.07866978876421002, 0.6720155084745414], "peau": "#cc8a14", "nb": 51}, {"c": [0.07931452244520187, 0.31213492155075073, 0.07036136090755463], "r": 0.0447629913687706, "n": [0.757654672639929, 0.03648779462795055, 0.6516348961420578], "peau": "#cd8d15", "nb": 47}],function(){if(fin())return;box.classList.add('g3');
+      // on laisse Nyora saluer en 3D environ 3 secondes de plus (sans dépasser 9 s d'accueil)
+      var reste=Math.max(0,Math.min(3200,9000-(Date.now()-debut)));L.style.animation='loaderOut .6s ease '+(reste/1000)+'s forwards'})
+    .then(function(n){var iv=setInterval(function(){if(fin()){clearInterval(iv);fini=true;n&&n.stop()}},500)}).catch(function(){})};
+  document.head.appendChild(s)})();
+</script><script>/* Accueil : la main de Nyora en vraie 3D (WebGL), sans vidéo.
    La nageoire devient un petit relief 3D (gonflé depuis son contour + nervures), éclairé,
    qui tourne autour du poignet. Si WebGL manque, l'animation CSS reste en place. */
 (function(){
