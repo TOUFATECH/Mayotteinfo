@@ -2683,7 +2683,7 @@ async function uploadPhoto(key){
 async function sendSuggestion(key,name,kind){
   const msg=document.getElementById('sgMsg'), txt=document.getElementById('sgText').value.trim();
   if(!txt){msg.textContent=L('Écrivez votre proposition avant d’envoyer.','Write your suggestion before sending.');return}
-  if(!DB||!UID){msg.textContent=L('Pour envoyer une proposition, connectez-vous à Claude et demandez au propriétaire de partager la carte avec vous en tant que « Contributeur ».','To send a suggestion, sign in to Claude and ask the map owner to share it with you as a “Contributor”.');return}
+  if(!DB||!UID){msg.textContent=L('Pour envoyer une proposition, écrivez-nous à contact@toufatech.com.','To send a suggestion, email us at contact@toufatech.com.');return}
   msg.textContent=L('Envoi…','Sending…');
   try{
     const ref=DB.doc('suggestions/'+UID); const s=await ref.get();
@@ -3071,7 +3071,7 @@ function renderQuizHome(flash){
   document.getElementById('qBack').onclick=()=>goHome();
   vpage.querySelectorAll('[data-qt]').forEach(b=>b.onclick=()=>{QTHEME=b.dataset.qt;vpage.querySelectorAll('[data-qt]').forEach(x=>x.classList.toggle('on',x===b))});
   document.getElementById('qStart').onclick=()=>startQuiz(buildQuiz(QTHEME));
-  document.getElementById('cqNew').onclick=()=>{if(!DB||!UID){document.getElementById('cqMsg').textContent=L('Pour créer un quiz, connectez-vous à Claude et demandez au propriétaire de partager la carte avec vous en tant que « Contributeur ».','To create a quiz, sign in to Claude and ask the map owner to share it with you as a “Contributor”.');return}renderQuizEditor()};
+  document.getElementById('cqNew').onclick=()=>{if(!DB||!UID){document.getElementById('cqMsg').textContent=L('Pour proposer un quiz, écrivez-nous à contact@toufatech.com.','To suggest a quiz, email us at contact@toufatech.com.');return}renderQuizEditor()};
   loadCommunityQuizzes().then(list=>{CQ=list;const box=document.getElementById('cqList');if(!box)return;
     if(!DB){box.innerHTML=`<p class="ov-foot">${L('Les quiz de la communauté s’affichent quand la carte est ouverte sur Claude.','Community quizzes appear when the map is opened on Claude.')}</p>`;return}
     box.innerHTML=list.length?`<div class="cards">${list.map((q,i)=>`<div class="ccard cq"><b>${esc(q.title)}</b><span>${q.questions.length} ${L('questions','questions')}</span><div class="sg-actions"><button class="chip go" data-play="${i}">${L('Jouer','Play')}</button><button class="chip" data-shq="${i}">${L('Partager','Share')}</button>${CAN_EDIT?`<button class="chip" data-del="${i}">${L('Supprimer','Delete')}</button>`:''}</div></div>`).join('')}</div>`:`<p class="ov-foot">${L('Aucun quiz pour l’instant. Soyez le premier à en créer un !','No quizzes yet. Be the first to create one!')}</p>`;
