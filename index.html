@@ -2440,7 +2440,7 @@ var CUISINE={
   }
  ]
 };      // cuisine mahoraise et spécialités par lieu
-var LANG='fr';try{LANG=localStorage.getItem('mytLang')||'fr'}catch(e){}
+var LANG='fr';try{localStorage.removeItem('mytLang');LANG=sessionStorage.getItem('mytLang')||'fr'}catch(e){}
 var L=(fr,en)=>LANG==='en'&&en?en:fr;
 
 /* ---------- capacités (base partagée, photos, identité) ---------- */
@@ -3184,7 +3184,7 @@ function applyLang(root){
   const lb=document.getElementById('langBtn');if(lb){lb.textContent=toEn?'FR':'EN';lb.setAttribute('aria-label',toEn?'Passer en français':'Switch to English')}
 }
 function setLang(l){
-  LANG=l;try{localStorage.setItem('mytLang',l)}catch(e){}
+  LANG=l;try{sessionStorage.setItem('mytLang',l)}catch(e){}
   swapContent();
   if(!vpage.hidden){if(location.hash==='#quiz'){QZ?renderQuiz():renderQuizHome()}else if(location.hash==='#cuisine'){goCuisine()}else if(location.hash==='#moderation'){goModeration()}else if(typeof curM!=='undefined'&&curM)showMarinePage(curM);else if(curV)showVillagePage(curV)}
   if(selC)showCommune(selC,selV||undefined);else showOverview();
@@ -4587,7 +4587,7 @@ async function loadContacts(){const host=document.getElementById('adContacts');i
 function v2Route(){const h=decodeURIComponent(location.hash.slice(1));if(V2IDX[h])showV2Page(V2IDX[h]);else if(h==='histoire')goHistoire();else if(h==='admin')goAdmin()}
 window.addEventListener('hashchange',v2Route);setTimeout(v2Route,0);
 // reconstruit les libellés quand la langue change
-{const _sl=setLang;setLang=function(l){try{localStorage.setItem('mytLang',l);sessionStorage.setItem('mytSansAccueil','1')}catch(e){}if(GD)stopGuide(true);location.reload();return;_sl(l);try{drawStoryRow();const h=document.getElementById('sheetH');if(h){h.querySelector('b').textContent=L('Explorer Mayotte','Explore Mayotte');h.querySelector('.src-line').textContent=L('Infos basées sur mes recherches et mes connaissances','Information based on my own research and knowledge')}
+{const _sl=setLang;setLang=function(l){try{sessionStorage.setItem('mytLang',l);localStorage.removeItem('mytLang');sessionStorage.setItem('mytSansAccueil','1')}catch(e){}if(GD)stopGuide(true);location.reload();return;_sl(l);try{drawStoryRow();const h=document.getElementById('sheetH');if(h){h.querySelector('b').textContent=L('Explorer Mayotte','Explore Mayotte');h.querySelector('.src-line').textContent=L('Infos basées sur mes recherches et mes connaissances','Information based on my own research and knowledge')}
   const ex=document.getElementById('asideExtra');if(ex){ex.innerHTML=adHTML('panneau')+disclaimerHTML();bindCommon(ex)}hippoLabels();
   BUBS.forEach(([o,c,l],i)=>{if(o._bub)o._bub.innerHTML=`<i aria-hidden="true"></i>${esc([L('Mosquée de Tsingoni','Tsingoni mosque'),L('Lac Dziani','Lake Dziani'),L('Passe en S','S-shaped pass')][i])}`})}catch(e){}}}
 
