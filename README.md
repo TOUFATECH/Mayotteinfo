@@ -1,6 +1,6 @@
 # Mayotte Toufatech — carte interactive de Mayotte
 
-Site : https://mayotte.toufatech.com
+Site : https://patrimoine-de-mayotte.com (aussi https://mayotte.toufatech.com)
 
 Carte de Mayotte en plein écran, en une seule page HTML : 17 communes, 72 villages, 60 plages, îlots, passes, récif,
 28 mosquées, 25 personnages historiques, 44 lieux culturels, chronologie, traditions, cuisine, quiz (100 questions),
@@ -28,11 +28,11 @@ Pousser sur `main` : le conteneur `mayotte-web` récupère la nouvelle version e
 ## Hébergement
 
 - VPS Hostinger (KVM 8, Docker), Caddy du projet `toufatech` en frontal (ports 80/443, Let's Encrypt).
-- DNS : enregistrement A `mayotte.toufatech.com` → IP du VPS (Cloudflare, non proxifié, comme les autres sous-domaines).
+- DNS : enregistrement A `mayotte.toufatech.com` → IP du VPS (Cloudflare, non proxifié). `patrimoine-de-mayotte.com` : domaine Hostinger, A @ → IP du VPS, www → redirection vers le domaine nu. Bloc Caddy : `/config/sites/patrimoine-de-mayotte.com.caddy`.
 
 ## Administration
 
-- Page `https://mayotte.toufatech.com/#admin` (lien « Administration » sous le bandeau d'information).
+- Page `https://patrimoine-de-mayotte.com/#admin` (lien « Administration » sous le bandeau d'information).
 - Seules les adresses de la table `public.mayotte_admins` peuvent valider. Ajouter une adresse :
   `insert into public.mayotte_admins(email) values ('adresse@exemple.com');`
 
